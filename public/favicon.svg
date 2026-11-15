@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="keycapFace" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F7B96A"/>
+      <stop offset="100%" stop-color="#E3821E"/>
+    </linearGradient>
+    <radialGradient id="keycapGloss" cx="50%" cy="0%" r="75%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.38"/>
+      <stop offset="60%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="keycapClip">
+      <rect x="12" y="12" width="76" height="76" rx="18"/>
+    </clipPath>
+  </defs>
+  <!-- Чорний бордюр-"клавіша" — навмисний дизайн-елемент лише тут (favicon/Electron .ico,
+       де ОС нічого сама не маскує). Для installable PWA-іконок (apple-touch-icon/icon-192/
+       icon-512/icon-maskable-512) цей бордюр НЕ використовується — там повний "edge-to-edge"
+       квадрат без власного rx, інакше iOS/Android накладають СВОЮ маску поверх уже заокругленого
+       краю і рамка виходить нерівною/товщою за сусідні іконки на екрані. -->
+  <rect width="100" height="100" rx="24" fill="#0C0E0B"/>
+  <rect x="12" y="12" width="76" height="76" rx="18" fill="url(#keycapFace)"/>
+  <text x="50" y="70" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="56" fill="#0C0E0B">W</text>
+  <rect x="12" y="12" width="76" height="76" rx="18" fill="url(#keycapGloss)" clip-path="url(#keycapClip)"/>
+</svg>

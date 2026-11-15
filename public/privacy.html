@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Політика конфіденційності — Wardrobe CRM</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔒</text></svg>" />
+<style>
+  :root {
+    --bg: #141318;
+    --surface: #1c1b22;
+    --surface-2: #242230;
+    --border: #322f3d;
+    --text: #eeecf2;
+    --text-dim: #a29dae;
+    --text-faint: #726d7f;
+    --accent: #8b9dff;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg: #f6f4f2;
+      --surface: #ffffff;
+      --surface-2: #eeebe7;
+      --border: #ddd7d0;
+      --text: #232028;
+      --text-dim: #635d6c;
+      --text-faint: #948d9c;
+      --accent: #4653c4;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #141318;
+    --surface: #1c1b22;
+    --surface-2: #242230;
+    --border: #322f3d;
+    --text: #eeecf2;
+    --text-dim: #a29dae;
+    --text-faint: #726d7f;
+    --accent: #8b9dff;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { background: var(--bg); }
+  body {
+    margin: 0;
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", "Segoe UI Variable", system-ui, Roboto, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 720px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 6px; }
+  .updated { color: var(--text-faint); font-size: 13px; margin: 0 0 28px; }
+  h2 { font-size: 17px; font-weight: 700; margin: 32px 0 10px; }
+  p, li { color: var(--text-dim); }
+  p { margin: 0 0 12px; }
+  ul { margin: 0 0 12px; padding-left: 20px; }
+  li { margin-bottom: 6px; }
+  a { color: var(--accent); }
+  .summary {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 8px;
+  }
+  .summary p:last-child { margin-bottom: 0; }
+  .summary-label {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 10px;
+  }
+  code {
+    background: var(--surface-2);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 13px;
+  }
+  .contact {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-top: 32px;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Політика конфіденційності — Wardrobe CRM</h1>
+  <p class="updated">Востаннє оновлено: 10 вересня 2026</p>
+
+  <div class="summary">
+    <span class="summary-label">Summary for reviewers / EN</span>
+    <p>Wardrobe CRM (product name "Stanok CRM" in Meta for Developers) is a multi-tenant CRM SaaS. Each business owner connects their own Instagram Professional account. Through the Instagram integration our backend receives: Direct Messages sent to that business's Instagram account, the sender's basic public profile info (username, profile picture, Instagram user id), and — only if the owner explicitly enables it — the message text may be forwarded to a third-party AI provider (Anthropic, Groq, or Mistral) to draft a suggested reply or classify the conversation. Data for each business is isolated from every other business on the platform. We do not sell data to third parties. The one exception is AdsAI, our own separate ad-management product: only if a business owner explicitly connects it, we share SHA-256-hashed phone numbers of that business's own delivered-order customers, used to build Custom/Lookalike Audiences on ad platforms — no raw phone numbers, names, or other fields leave the CRM for this purpose, and it is off by default. Deletion requests (including Meta's Data Deletion callback) are logged with a confirmation code and handled manually by the relevant business owner; contact below.</p>
+  </div>
+
+  <h2>Хто ми</h2>
+  <p>
+    Wardrobe CRM — програма для власників малого бізнесу (переважно продаж одягу та
+    супутніх товарів), яка збирає замовлення, клієнтів і переписку з різних каналів
+    продажів (Instagram, Telegram, власний сайт, маркетплейси) в одному робочому вікні.
+    Кожен бізнес, що користується CRM, — окремий, ізольований від інших клієнт: власник
+    бачить лише дані власних клієнтів і власної переписки.
+  </p>
+
+  <h2>Які дані ми отримуємо через інтеграцію з Instagram</h2>
+  <p>
+    Дані з Instagram з'являються в CRM лише тоді, коли власник конкретного бізнесу сам
+    підключає СВІЙ Instagram-акаунт (професійний, Business/Creator) кнопкою «Підключити
+    Instagram» у Налаштуваннях. Після цього CRM отримує:
+  </p>
+  <ul>
+    <li>Повідомлення (Direct), надіслані НА підключений Instagram-акаунт бізнесу, і відповіді, надіслані з CRM назад;</li>
+    <li>Базові публічні дані профілю відправника — юзернейм, аватар, Instagram user id — щоб підписати переписку в чаті;</li>
+    <li>Історію попередніх повідомлень (через Instagram Conversations API), якщо власник бізнесу запускає синхронізацію — щоб знайти клієнтів, які писали ще до підключення CRM.</li>
+  </ul>
+  <p>
+    Ми не збираємо і не читаємо публікації чи коментарі в Instagram — інтеграція працює
+    лише з Direct-перепискою підключеного бізнес-акаунту.
+  </p>
+
+  <h2>Навіщо ці дані потрібні</h2>
+  <p>
+    Виключно для того, щоб власник бізнесу міг вести переписку з клієнтами з Instagram в
+    одному вікні поряд з іншими каналами (Telegram, сайт), не перемикаючись між
+    застосунками, і не загубити повідомлення клієнта.
+  </p>
+  <p>
+    Якщо власник бізнесу окремо вмикає AI-функції CRM (чернетка відповіді, автоматичне
+    визначення статусу переписки) — текст повідомлення може передаватись одному зі
+    сторонніх AI-провайдерів (Anthropic, Groq або Mistral) виключно для генерації
+    відповіді чи класифікації; ці провайдери не отримують доступу до решти даних CRM і не
+    використовують ці дані для реклами.
+  </p>
+
+  <h2>Хто бачить ці дані</h2>
+  <p>
+    Тільки власник того бізнесу, чий Instagram-акаунт підключено (і співробітники, яким
+    власник сам надав доступ до акаунту CRM). Дані різних бізнесів на платформі
+    технічно ізольовані одне від одного — жоден інший клієнт Wardrobe CRM не бачить чужу
+    переписку. Ми не продаємо дані третім сторонам. Єдиний виняток для реклами —
+    інтеграція з AdsAI, описана нижче, і лише якщо власник бізнесу сам її підключив.
+  </p>
+
+  <h2>Інтеграція з AdsAI (для реклами)</h2>
+  <p>
+    AdsAI — наш окремий продукт для керування рекламою. Якщо власник бізнесу сам підключає
+    його в Налаштуваннях → Інтеграції, CRM починає віддавати AdsAI хешовані (SHA-256, без
+    імені чи інших даних) номери телефонів клієнтів, яким уже фактично доставлено
+    замовлення — не всіх контактів підряд і не в сирому вигляді. AdsAI використовує ці хеші,
+    щоб завантажити список клієнтів бізнесу в рекламний кабінет (напр. Meta Ads) для
+    сегмента Custom/Lookalike Audiences — знайти нових клієнтів, схожих на вже наявних, або
+    не показувати рекламу тим, хто вже купив. За замовчуванням ця інтеграція вимкнена й
+    стосується лише тих бізнесів, які самі явно її підключили; даних інших бізнесів це не
+    торкається.
+  </p>
+
+  <h2>Реклама самого Wardrobe CRM (Meta Pixel / TikTok Pixel)</h2>
+  <p>
+    Окремо від AdsAI (вище — це про рекламу НАШИХ клієнтів їхнім покупцям) — цей сайт
+    (wardrobecrm.vercel.app) сам використовує Meta Pixel і TikTok Pixel, щоб оцінювати
+    ефективність власної реклами Wardrobe CRM серед відвідувачів сайту. Це означає: коли
+    людина реєструється, ми передаємо в Meta/TikTok факт реєстрації (і пізніше — чи додала
+    вона перший товар/замовлення, чи оформила платну підписку) разом із технічними
+    ідентифікаторами кліку/браузера (cookie, IP-адреса, User-Agent) — без email, телефону чи
+    імені. Це і клієнтський скрипт у браузері, і серверна відправка (Conversions API/Events
+    API) для надійності. Дані використовуються лише для оцінки й оптимізації нашої реклами —
+    не для продажу третім сторонам і не для профілювання поза цією метою.
+  </p>
+
+  <h2>Зберігання та видалення даних</h2>
+  <p>
+    Переписка зберігається в базі даних того бізнесу, поки він користується CRM, або поки
+    не надійде запит на видалення. Якщо людина, яка писала бізнесу в Instagram, хоче, щоб
+    її повідомлення видалили — вона може або написати нам напряму (контакт нижче), або
+    скористатись офіційним запитом на видалення даних через сам Instagram/Facebook
+    (Settings → Apps and websites) — ми приймаємо такий запит через окремий технічний
+    канал (Data Deletion Callback) і видаємо код підтвердження на сторінці
+    <a href="/data-deletion-status">/data-deletion-status</a>. Наразі видалення за таким
+    запитом виконує вручну власник відповідного бізнесу — тож, якщо хочете гарантії, що
+    запит справді дійде до потрібної людини, продублюйте код підтвердження нам на пошту
+    нижче.
+  </p>
+
+  <h2>Інші джерела даних у CRM</h2>
+  <p>
+    Крім Instagram, та сама логіка «власник сам підключає свій акаунт, дані ізольовані по
+    бізнесу» стосується й інших інтеграцій CRM — Telegram-бота, Prom, OLX, віджета на
+    сайті партнера. Ця політика описує їх усі однаково: жодна інтеграція не передає дані
+    поза той бізнес, який її підключив, крім AI-провайдерів і AdsAI, описаних вище — і
+    лише коли власник сам це увімкнув.
+  </p>
+
+  <div class="contact">
+    <h2 style="margin-top:0">Зв'язок з нами</h2>
+    <p style="margin-bottom:0">
+      Питання щодо цієї політики чи запит на видалення даних —
+      <a href="mailto:oresstdovbak@gmail.com">oresstdovbak@gmail.com</a>.
+    </p>
+  </div>
+</div>
+</body>
+</html>

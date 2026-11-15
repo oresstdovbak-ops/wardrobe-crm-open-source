@@ -1,0 +1,981 @@
+/* Шрифтова система — один шрифт (Onest), дві ролі через вагу (обрано з 7 варіантів-
+   специмену): 800/900 — жирний/сильний (заголовки, кнопки, цифри, бренд), 400 —
+   звичайний описовий текст. Підвантажується надійним <link> в index.html (не @import
+   у style-тезі — той спосіб рендериться пізно й раніше тихо не встигав, тому все
+   роками падало на системний фолбек). */
+* { box-sizing: border-box; }
+
+/* Браузерна UA-таблиця стилів НЕ успадковує font-family на button/input/select/
+   textarea від батьків (на відміну від звичайних div/span) — .icon-btn і <select>
+   тому тихо падали на системний шрифт пристрою замість нашого брендового, тоді як
+   div-кнопки (.nav-item) виглядали консистентно. Звідси й розбіжність "кнопки
+   виглядають інакше, ніж поле вводу". */
+button, input, select, textarea { font-family: inherit; }
+
+/* Onest 900 — "жирна" вага саме кнопок/полів вибору (.nav-item, .icon-btn,
+   реальні <button>/<select>), поверх звичайного Onest 400 з .app. */
+button, .nav-item, .icon-btn, select {
+  font-family: 'Onest', sans-serif;
+  font-weight: 900;
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-faint); }
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* Кольорові токени продубльовані на :root (не лише на .app нижче): усе, що
+   рендериться через createPortal(..., document.body) (напр. меню автопілота в
+   Чатах), опиняється в DOM РЕАЛЬНИМ сиблінгом .app, а не його нащадком — var(...)
+   там просто не резолвився б (падав у прозорий дефолт), якщо токени визначені
+   лише на .app. :root — предок і .app, і будь-якого портального вузла, тож
+   однаково працює скрізь. */
+:root {
+  --bg: #0C0E0B;
+  --panel: #14170F;
+  --panel-2: #1B1F16;
+  --border: #262B20;
+  --text: #ECEEE6;
+  --text-muted: #868C7C;
+  --text-faint: #565C4E;
+  --amber: #E3A542;
+  --green: #6FCF7B;
+  --red: #E5646B;
+  --blue: #5B9BD1;
+  --pink: #D64C8C;
+}
+.app {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Onest', sans-serif;
+  font-weight: 400;
+  min-height: 100vh;
+  display: flex;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+/* Кастомна темна смуга замість білого системного title bar Electron (Windows) —
+   висота (40px) і колір (--panel) збігаються з titleBarOverlay у electron/main.cjs.
+   position: fixed, а не звичайний потік, щоб не переробляти всю структуру .app —
+   решта контенту просто зсунута вниз через padding-top на .app. */
+.app-titlebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 40px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 14px;
+  padding-right: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  -webkit-app-region: drag;
+  z-index: 999;
+}
+.titlebar-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  -webkit-app-region: no-drag;
+}
+.tb-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.tb-btn:hover { background: var(--panel-2); color: var(--text); }
+.tb-btn-close:hover { background: var(--red); color: #fff; }
+.app { padding-top: 0; }
+/* :where — щоб специфічність лишилась як у простого .app (пізніші правила й далі перекривають) */
+.app:where(.is-electron) { padding-top: 40px; }
+.web-fullscreen-btn {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 1001;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.web-fullscreen-btn:hover { background: var(--panel-2); color: var(--text); }
+
+/* Гамбургер мобільної навігації — прихований за замовчуванням, показується лише в
+   мобільному @media-блоці нижче. env(safe-area-inset-*) — щоб не ліз під "чубчик"/
+   закруглені кути екрана в PWA-режимі standalone на iPhone. */
+.mobile-hamburger-btn {
+  display: none;
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  z-index: 1001;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.mobile-hamburger-btn:hover { background: var(--panel-2); color: var(--text); }
+
+.mobile-nav-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.55);
+  z-index: 999;
+}
+
+/* Тимчасовий банер "встанови застосунок" — desktop- і mobile-контент лежать в DOM
+   одночасно, видимість перемикається лише медіа-запитом (без JS-детекції ширини
+   вікна, яка вимагала б окремого resize-слухача). */
+.install-banner {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 1002;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 10px 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+  max-width: 640px;
+  margin: 0 auto;
+}
+.install-banner-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.install-banner-desktop { display: flex; }
+.install-banner-mobile { display: none; }
+/* Той самий трюк (обидва варіанти в DOM, медіа-запит лише перемикає видимість) —
+   для тексту-фолбека в модалці встановлення, коли beforeinstallprompt ще не
+   спрацював: десктопні браузери (шукай іконку в адресному рядку) і мобільні
+   (пункт меню "Додати на головний екран") мають РІЗНІ інструкції, а раніше тут
+   завжди показувався мобільний варіант навіть на ноутбуці. */
+.install-modal-desktop-only { display: block; }
+.install-modal-mobile-only { display: none; }
+.install-banner-actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.install-banner-close {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--text-faint);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.install-banner-close:hover { background: var(--panel-2); color: var(--text); }
+
+.mono { font-family: 'Onest', sans-serif; }
+.display { font-family: 'Onest', sans-serif; font-weight: 700; }
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  padding: 20px 14px;
+  display: flex;
+  flex-direction: column;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px 20px 2px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.brand-mark {
+  width: 26px; height: 26px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, var(--amber), #B9791F);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Onest', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  color: #0C0E0B;
+}
+.brand-name {
+  font-family: 'Onest', sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 7px;
+  font-size: 13.5px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  margin-bottom: 2px;
+  border: 1px solid transparent;
+}
+.nav-item:hover { color: var(--text); background: var(--panel-2); }
+.nav-item.active {
+  color: var(--amber);
+  background: rgba(227,165,66,0.08);
+  border-color: rgba(227,165,66,0.25);
+}
+.sidebar-foot {
+  margin-top: auto;
+  padding: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text-faint);
+  line-height: 1.5;
+}
+
+/* ---------- Main ---------- */
+.main {
+  flex: 1;
+  padding: 24px 28px;
+  overflow-y: auto;
+  max-height: calc(100vh - 40px);
+}
+.panel.error-banner {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border-color: var(--red);
+  color: var(--red);
+  font-size: 12.5px;
+}
+.error-banner .icon-btn {
+  flex-shrink: 0;
+  color: var(--red);
+}
+.page-title {
+  font-family: 'Onest', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  margin: 0 0 3px 0;
+  letter-spacing: -0.01em;
+}
+.page-sub { color: var(--text-muted); font-size: 13px; margin: 0 0 22px 0; }
+
+/* ---------- KPI receipt-style cards ---------- */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.kpi-row-5 { grid-template-columns: repeat(5, 1fr); }
+.kpi-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  position: relative;
+  overflow: hidden;
+}
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--accent-c, var(--amber)) 0 6px, transparent 6px 11px);
+  opacity: 0.7;
+}
+.kpi-label {
+  font-family: 'Onest', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-faint);
+  margin-bottom: 8px;
+}
+.kpi-value {
+  font-family: 'Onest', sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.kpi-delta {
+  font-family: 'Onest', sans-serif;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  margin-top: 6px;
+}
+
+/* ---------- Chart panel ---------- */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+  margin-bottom: 20px;
+}
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 12px;
+}
+.panel-title {
+  font-family: 'Onest', sans-serif;
+  font-size: 14.5px;
+  font-weight: 800;
+}
+.panel-note { font-size: 11.5px; color: var(--text-faint); }
+
+.two-col { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+
+/* ---------- Tables & lists ---------- */
+table { width: 100%; border-collapse: collapse; }
+th {
+  text-align: left;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-faint);
+  font-weight: 500;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+td {
+  padding: 10px 10px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+}
+tr:last-child td { border-bottom: none; }
+.num { font-family: 'Onest', sans-serif; font-size: 12.5px; }
+
+.cost-input {
+  width: 76px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: 'Onest', sans-serif;
+  font-size: 12.5px;
+  padding: 5px 7px;
+}
+.cost-input:focus { outline: none; border-color: var(--amber); }
+
+.margin-pill {
+  display: inline-flex;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 11.5px;
+  font-family: 'Onest', sans-serif;
+}
+
+/* ---------- Chats ---------- */
+.chat-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.chat-item:last-child { border-bottom: none; }
+.chat-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.integration-row-label {
+  /* Було text-align:center: лейбл — flex:1, тобто "центрувався" всередині
+     простору, що лишався ПІСЛЯ віднімання ширини кнопки праворуч — а та
+     ширина в кожного рядка своя (немає кнопки / "Підключити" / "Синхронізувати
+     повну історію"...), тож текст "плавав" — у кожного рядка свій центр,
+     і рядки не вишиковувались у колонку. Ліворуч, одразу після іконки — це
+     єдина точка, що не залежить від ширини кнопок і однакова для всіх рядків. */
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.src-icon {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.chat-name { font-size: 13.5px; font-weight: 500; }
+.chat-msg { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+.chat-phone { font-size: 11px; color: var(--text-faint); display: flex; align-items: center; gap: 4px; margin-top: 3px; }
+.tag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.dot { width: 6px; height: 6px; border-radius: 50%; }
+.integration-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-faint);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.icon-btn:hover { color: var(--red); border-color: var(--red); }
+.info-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-faint);
+  font-size: 10px;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.info-btn:hover, .info-btn.active { color: var(--amber); border-color: var(--amber); }
+.tag-select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  cursor: pointer;
+  font-family: 'Onest', sans-serif;
+  font-weight: 700;
+}
+
+.status-pill { font-size: 11.5px; font-family: 'Onest', sans-serif; display: flex; align-items: center; gap: 5px; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  font-family: 'Onest', sans-serif;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text-muted);
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+.btn:hover { color: var(--text); border-color: var(--text-faint); }
+.btn-primary {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: #1a1300;
+  font-weight: 600;
+}
+.btn-primary:hover { background: #edb35e; border-color: #edb35e; color: #1a1300; }
+.btn-block { flex: 1; }
+
+/* ---------- Section headings (Ринок і подібні сторінки з кількома блоками) ---------- */
+.section-label {
+  font-family: 'Onest', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 30px 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-label:first-child { margin-top: 0; }
+.section-count {
+  font-family: 'Onest', sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-faint);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 1px 8px;
+}
+
+/* ---------- Marketplace listing cards ---------- */
+.market-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.market-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.market-card:hover { border-color: var(--amber); transform: translateY(-1px); }
+.market-card-photo-wrap { position: relative; }
+.market-card-photo {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  display: block;
+  background: var(--panel-2);
+}
+.market-card-photo-empty {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: var(--panel-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-faint);
+}
+.market-card-owner-actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 5px;
+}
+.market-card-owner-actions .icon-btn {
+  background: rgba(12,14,11,0.75);
+  backdrop-filter: blur(2px);
+}
+.market-card-body {
+  padding: 12px 13px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+}
+.market-card-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.market-card-owner {
+  font-size: 11px;
+  color: var(--text-faint);
+}
+.market-card-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--amber);
+  font-size: 11px;
+}
+.market-card-meta {
+  font-size: 11px;
+  color: var(--text-faint);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.market-card-price {
+  font-family: 'Onest', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 2px;
+}
+.market-card-price .rrp {
+  font-family: 'Onest', sans-serif;
+  font-weight: 400;
+  color: var(--text-faint);
+  font-size: 11px;
+  margin-left: 6px;
+}
+/* Раніше всі 3 кнопки (Підписатись/Написати/Взяти на дроп) стояли в один ряд —
+    на вузькій картці (market-grid: minmax(220px, 1fr)) текст "Взяти на дроп" фізично не
+    вміщався й вилазив за межі картки. Тепер два ряди: другорядні дії зверху діляться
+    навпіл, головна дія — окремим повношириним рядком знизу, завжди влазить. */
+/* margin-top: auto (не фіксовані 10px) — картки в одному ряду грід-сітки й так
+    розтягуються по висоті до найвищої (стандартна поведінка grid, align-items:
+    stretch за замовчуванням), але сам блок кнопок усередині картки раніше просто йшов
+    одразу за описом — картка з коротшим описом (без "Перевірено", коротша назва) мала
+    кнопки ВИЩЕ, ніж сусідня картка з довшим описом. auto притискає блок кнопок до самого
+    низу картки завжди, незалежно від того, скільки тексту над ним. */
+.market-card-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 10px;
+}
+/* grid 1fr 1fr замість flex:1 — гарантує РІВНО половина/половина завжди, незалежно
+    від довжини тексту кнопки ("Підписано ✓" довше за "Підписатись", flex:1 із
+    flex-basis:0 мав би теж вирівнювати, але grid тут однозначніший і не залежить від
+    того, чи браузер десь підмішає інший flex-basis з успадкованого правила). */
+.market-card-actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.market-card-actions-row .btn {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Marketplace toolbar/filters (кнопки "Виставити товар" тощо,
+   рядок категорій + пошук) — базові (десктопні) правила; мобільні
+   перевизначення нижче, у @media (max-width: 768px). ---------- */
+.market-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.market-toolbar-btn { display: inline-flex; }
+
+.market-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.market-filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.market-search-input {
+  margin-left: auto;
+  width: 220px;
+  max-width: 100%;
+  flex-shrink: 0;
+}
+
+/* ---------- Marketplace conversations ---------- */
+.conversation-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.conversation-item:hover { background: var(--panel-2); }
+.conversation-item:last-child { border-bottom: none; }
+.conversation-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-faint);
+  flex-shrink: 0;
+}
+.unread-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--amber);
+  color: #1a1300;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* ---------- Мобільна версія (телефон/вузький екран сайту, НЕ Electron) ----------
+   До цього не було жодного @media у застосунку — сайдбар завжди займав фіксовані
+   220px у потоці поруч з .main, тож на вузькому екрані він просто розтягувався на всю
+   ширину і ховав увесь основний контент за собою. Тут сайдбар стає off-canvas
+   шухлядою (position:fixed, transform: translateX), яка виїжджає поверх контенту
+   лише за запитом (гамбургер), а не постійно займає місце в розкладці. */
+@media (max-width: 768px) {
+  html, body, #root {
+    overflow-x: hidden;
+    max-width: 100vw;
+  }
+  .app {
+    border-radius: 0;
+    border: none;
+    min-height: 100dvh;
+    max-width: 100vw;
+    overflow-x: hidden;
+  }
+  /* Купа фільтрів/рядків кнопок по всьому застосунку писана як звичайний
+     display:flex без flex-wrap (напр. Чати: "Клієнти"/"Дропери"/"Автопілот") —
+     на 375px вони не влазять і тягнуть за собою горизонтальний скрол усієї
+     сторінки. Це страховка: навіть якщо десь є ще такий рядок, який ми не
+     перебрали вручну, сторінка більше НЕ зможе прокрутитись вбік — щонайгірше
+     зайве обріжеться, а не зламає всю верстку. Конкретні рядки (нижче,
+     .chat-filter-row) додатково переносяться на новий рядок, а не обрізаються. */
+  /* .chat-filter-row (Чати: "Клієнти"/"Дропери"/"Перевірити всі") — виняток із
+     правила вище: перенесення на новий рядок тут саме й ЛАМАЛО вигляд. "Перевірити
+     всі" мав marginLeft:auto (щоб на десктопі притискатись праворуч у ТОМУ Ж рядку),
+     але коли рядок переносився, ця кнопка лишалась сама на другому рядку і auto-margin
+     штовхав її аж у правий край — з вигляду наче окремий "зайвий" прямокутник, що
+     висить сам по собі, а не звичайна кнопка в ряду. Замість переносу — стискаємо все
+     трьома пунктами нижче (менший шрифт/відступи/іконки в межах САМЕ цього рядка), щоб
+     усі три елементи фізично влазили в один рядок; overflow-x:auto — підстраховка на
+     зовсім вузьких екранах (горизонтальний скрол лише цього рядка, не всієї сторінки). */
+  .chat-filter-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px !important;
+  }
+  .chat-filter-row .nav-item {
+    font-size: 10.5px;
+    padding: 5px 7px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .chat-filter-row .nav-item svg {
+    width: 11px;
+    height: 11px;
+  }
+  .tier-table {
+    font-size: 11px !important;
+  }
+  .tier-table th, .tier-table td {
+    padding: 4px 2px !important;
+  }
+  .mobile-hamburger-btn { display: flex; }
+
+  /* iOS Safari сам збільшує весь viewport при фокусі на полі, якщо font-size менший
+     за 16px (вважає, що інакше користувачу не видно, що він друкує) — з 12.5px у
+     .cost-input це й давало те "наближення вікна" при вводі. 16px — офіційний поріг,
+     нижче якого цей авто-зум узагалі не спрацьовує; сама верстка полів не змінюється,
+     лише текст усередині них на мобільному трохи більший. */
+  .cost-input, input, select, textarea { font-size: 16px; }
+
+  /* Синій/сірий прямокутник, який WebKit сам малює поверх кнопки на тап (typical
+     mobile web highlight) — на наших кастомних .nav-item/іконках виглядав як
+     "щось зайве вилазить всередині" при натисканні. */
+  .nav-item, button, a, .icon-btn {
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nav-item {
+    font-size: 12.5px;
+    padding: 8px 9px;
+  }
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 250px;
+    max-width: 82vw;
+    z-index: 1000;
+    transform: translateX(-100%);
+    transition: transform 0.22s ease;
+    box-shadow: 4px 0 28px rgba(0,0,0,0.45);
+    padding-top: max(20px, env(safe-area-inset-top));
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+  .sidebar.mobile-open { transform: translateX(0); }
+
+  /* max-height: none (без жодного обмеження) означало, що .main просто розтягувалась
+     під весь контент — і оскільки html/body мають overflow:hidden (index.css, щоб не
+     було подвійного скролу з .main), рости вище екрана й НІКУДИ не скролитись — власник
+     фізично не міг дістатись до низу сторінки (AI-асистент під таблицею товарів,
+     нижні дропер-чати тощо). 100dvh (а не 100vh — враховує адресний рядок Safari, що
+     з'являється/ховається) повертає .main у роль єдиного, обмеженого по висоті
+     скрол-контейнера, як і на десктопі (там just calc(100vh - 40px) під тайтлбар).
+     Горизонтальний скрол лишається вимкненим (overflow-x: hidden) — його власник
+     попросив прибрати назавжди. */
+  .main {
+    max-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 14px;
+    padding-top: max(58px, calc(env(safe-area-inset-top) + 46px));
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+    -webkit-overflow-scrolling: touch;
+  }
+  /* під фіксованою мобільною шапкою (той самий відступ, що й padding-top у .main) */
+  .error-banner {
+    top: max(58px, calc(env(safe-area-inset-top) + 46px));
+  }
+
+  .page-title { font-size: 17px; }
+  .page-sub { font-size: 12px; margin-bottom: 14px; }
+
+  .kpi-row, .kpi-row-5 { grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
+  .two-col { grid-template-columns: 1fr; }
+  .panel { padding: 13px; margin-bottom: 14px; }
+
+  /* Таблиці (Товари, Матеріали тощо) не стискаються в 2 символи на колонку — краще
+     горизонтальна прокрутка всередині панелі, ніж розламана верстка чи скрол усієї
+     сторінки вбік. min-width на table змушує панель реально прокручуватись, а не
+     тиснути стовпці одне на одного. */
+  .panel:has(table) { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { min-width: 640px; }
+
+  /* Цифри в KPI-картках (22px monospace) не влазять у вдвічі вужчу картку на 2-колоночній
+     мобільній сітці — обрізались/вилазили за край. */
+  .kpi-card { padding: 10px 12px; }
+  .kpi-label { font-size: 9.5px; margin-bottom: 5px; }
+  .kpi-value { font-size: 15px; }
+  .kpi-delta { font-size: 10px; }
+
+  /* Список чатів: замість того, щоб 4 іконки-кнопки + "Нове замовлення" + селект тегу +
+     стрілка тіснились в один рядок з текстом переписки (на вузькому екрані переписка
+     переноситься на кілька рядків, а кнопки, які лишаються по центру висоти рядка,
+     візуально "залазили" на середину тексту) — весь кластер дій переноситься одним
+     блоком під переписку. */
+  .chat-item { flex-wrap: wrap; }
+  .chat-item-actions {
+    flex-basis: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  /* Той самий select, що й .cost-input/input/select вище, мав би підхопити 16px —
+     але клас .tag-pill (специфічність вища за просто "select") перебивав це своїм
+     11px, тож поле й далі провокувало зум-при-фокусі. Патч специфічності: той самий
+     клас .tag-pill, лише в мобільному блоці — переможе за порядком у каскаді. */
+  /* 16px не можна опустити нижче (інакше повертається зум-баг), тому щоб пігулка тегу
+     ("Не відправлено" тощо) не виглядала непропорційно велетенською порівняно з
+     сусідніми 24px іконками — стискаємо навколишні відступи й межі, а не сам текст. */
+  .tag-select {
+    font-size: 16px;
+    padding: 2px 8px;
+    line-height: 1.35;
+    border-radius: 14px;
+  }
+  .tag-pill { padding: 2px 8px; font-size: 10.5px; }
+
+  /* Інтеграції: лейбл ліворуч і на десктопі (див. базове правило вище),
+     тут лишається лише мобільна відмінність — кнопка дії своїм рядком знизу. */
+  .integration-row-actions {
+    flex-basis: 100%;
+    justify-content: flex-end;
+    margin-top: 8px;
+  }
+
+  .install-banner {
+    left: 10px;
+    right: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    flex-wrap: wrap;
+    padding: 10px;
+  }
+  .install-banner-desktop { display: none; }
+  .install-banner-mobile { display: flex; }
+  .install-modal-desktop-only { display: none; }
+  .install-modal-mobile-only { display: block; }
+
+  /* Ринок (market): 3 кнопки дій ("Виставити товар"/"Імпортувати з
+     Excel/Sheets"/"Мої угоди") у ряд не влазили на 375px і обрізались.
+     Замість крихкого % або скролу — кожна кнопка на всю ширину, одна
+     під одною: гарантовано влазить за будь-якого перекладу/довжини
+     тексту, на будь-якому пристрої. */
+  .market-toolbar { flex-direction: column; gap: 8px; }
+  .market-toolbar-btn { width: 100%; justify-content: center; }
+
+  /* Рядок фільтрів категорій + пошук: пошук мав фіксовані 220px і
+     margin-left:auto — на вузькому екрані вилазив за правий край.
+     Пілюлі категорій лишаються в ряд (переносяться самі, flex-wrap
+     уже стоїть у базовому правилі) і трохи стискаються; пошук —
+     своїм окремим рядком на всю ширину. */
+  .market-filter-pills .nav-item {
+    font-size: 10.5px !important;
+    padding: 5px 8px !important;
+  }
+  .market-search-input {
+    width: 100%;
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+
+  /* Картки лістингів: на вузькому екрані одна колонка на всю ширину
+     читається краще, ніж стиснута сітка. */
+  .market-grid { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Статус видалення даних — Wardrobe CRM</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗑️</text></svg>" />
+<style>
+  :root {
+    --bg: #141318;
+    --surface: #1c1b22;
+    --surface-2: #242230;
+    --border: #322f3d;
+    --text: #eeecf2;
+    --text-dim: #a29dae;
+    --text-faint: #726d7f;
+    --accent: #8b9dff;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg: #f6f4f2;
+      --surface: #ffffff;
+      --surface-2: #eeebe7;
+      --border: #ddd7d0;
+      --text: #232028;
+      --text-dim: #635d6c;
+      --text-faint: #948d9c;
+      --accent: #4653c4;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #141318;
+    --surface: #1c1b22;
+    --surface-2: #242230;
+    --border: #322f3d;
+    --text: #eeecf2;
+    --text-dim: #a29dae;
+    --text-faint: #726d7f;
+    --accent: #8b9dff;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { background: var(--bg); height: 100%; }
+  body {
+    margin: 0;
+    min-height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", "Segoe UI Variable", system-ui, Roboto, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .card {
+    max-width: 480px;
+    width: 100%;
+    margin: 40px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px 26px;
+  }
+  .icon { font-size: 32px; margin-bottom: 10px; }
+  h1 { font-size: 19px; font-weight: 700; margin: 0 0 10px; }
+  p { color: var(--text-dim); margin: 0 0 12px; }
+  .code-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin: 16px 0;
+  }
+  .code-label { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-faint); }
+  .code-value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; word-break: break-all; }
+  a { color: var(--accent); }
+  .missing { display: none; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">🗑️</div>
+    <h1 id="title">Запит на видалення даних отримано</h1>
+
+    <div class="code-row" id="codeRow">
+      <div>
+        <div class="code-label">Код підтвердження</div>
+        <div class="code-value" id="codeValue">—</div>
+      </div>
+    </div>
+
+    <p id="mainText">
+      Ми зафіксували запит на видалення даних, пов'язаних з цим Instagram-акаунтом, у
+      Wardrobe CRM. Наразі видалення обробляє вручну власник бізнесу, до якого прив'язана
+      ця переписка — щоб гарантовано пришвидшити обробку, напишіть нам на
+      <a href="mailto:oresstdovbak@gmail.com">oresstdovbak@gmail.com</a> і вкажіть код
+      підтвердження вище. Ми видалимо повідомлення з бази протягом 30 днів.
+    </p>
+
+    <p class="missing" id="missingNotice">
+      Код підтвердження не знайдено в посиланні — ймовірно, сторінку відкрили напряму, а
+      не за посиланням від Instagram/Facebook. Якщо хочеш видалити свої дані з Wardrobe
+      CRM, просто напиши на
+      <a href="mailto:oresstdovbak@gmail.com">oresstdovbak@gmail.com</a>.
+    </p>
+  </div>
+
+  <script>
+    (function () {
+      var id = new URLSearchParams(window.location.search).get("id");
+      if (id) {
+        document.getElementById("codeValue").textContent = id;
+      } else {
+        document.getElementById("codeRow").style.display = "none";
+        document.getElementById("mainText").style.display = "none";
+        document.getElementById("missingNotice").style.display = "block";
+      }
+    })();
+  </script>
+</body>
+</html>
