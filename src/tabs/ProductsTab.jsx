@@ -1,3 +1,4 @@
+import { StockPageSharing } from "./products/StockPageSharing.jsx";
 import { ProductsCatalogSection } from "./products/ProductsCatalogSection.jsx";
 import { SuppliesSection } from "./products/SuppliesSection.jsx";
 
@@ -9,6 +10,10 @@ export function ProductsTab(props) {
   return (
     <>
       <p className="page-sub">{t("Вкажи собівартість — маржа рахується автоматично")}</p>
+
+      {!props.isMember && props.productFilter !== "supplies" && (
+        <StockPageSharing key={props.business?.id} t={t} />
+      )}
 
       <ProductsCatalogSection {...props} />
 

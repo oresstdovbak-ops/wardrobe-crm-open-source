@@ -1066,6 +1066,7 @@ export function Dashboard({ business, member, onBusinessUpdate, onSwitchBusiness
         {tab === "products" && (
           <ProductsTab
            {...productsDomain}
+            isMember={isMember}
            business={business} busyStyle={busyStyle}
             connectedTypes={connectedTypes}
             loadProductPhotoModal={loadProductPhotoModal}
