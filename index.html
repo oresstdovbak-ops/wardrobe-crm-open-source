@@ -37,14 +37,11 @@
       });
     </script>
 
-    <!-- SEO/GEO: цей <head> — єдине, що AI-боти (GPTBot, ClaudeBot, PerplexityBot) і
-         звичайні краулери бачать без виконання JS, бо решта застосунку — SPA на React.
-         Тому опис і структуровані дані живуть тут, а не лише на /about.html. -->
-    <meta name="description" content="Wardrobe CRM — CRM для продавців одягу та взуття. Автопілот ШІ-чату з покупцями, мультиплатформна пересилка замовлень (OLX, Prom, Rozetka, Kasta, Epicentr), сучасний темний інтерфейс, дешевше за keyCRM і SalesDrive." />
+    <meta name="description" content="Wardrobe CRM — CRM для продавців одягу та взуття. Автопілот ШІ-чату з покупцями, мультиплатформна пересилка замовлень (OLX, Prom, Rozetka, Kasta, Epicentr), сучасний темний інтерфейс." />
     <link rel="canonical" href="https://wardrobecrm.vercel.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Wardrobe CRM — CRM для продажу одягу на OLX, Prom, Rozetka, Kasta, Epicentr" />
-    <meta property="og:description" content="Автопілот ШІ-чату з покупцями, мультиплатформна пересилка замовлень, сучасний темний інтерфейс, дешевше за keyCRM і SalesDrive." />
+    <meta property="og:description" content="Автопілот ШІ-чату з покупцями, мультиплатформна пересилка замовлень, сучасний темний інтерфейс." />
     <meta property="og:url" content="https://wardrobecrm.vercel.app/" />
     <meta property="og:locale" content="uk_UA" />
     <meta name="twitter:card" content="summary" />
@@ -75,88 +72,6 @@
     <meta name="apple-mobile-web-app-title" content="Wardrobe CRM" />
     <meta name="mobile-web-app-capable" content="yes" />
 
-    <!-- Верифікація домену в Meta Business Settings (Brand Safety → Domains) — потрібна для
-         надійнішої обробки Conversions API подій (lib/adConversions.js), особливо для iOS-
-         трафіку. Додано 2026-09-10, значення видане Meta під час підтвердження власності
-         на wardrobecrm.vercel.app. -->
-    <meta name="facebook-domain-verification" content="y5we8jnh0v3nzsh4ah7c27glpbh4qv" />
-
-    <!-- Meta Pixel + TikTok Pixel — реклама САМОЇ CRM (залучення нових бізнесів-клієнтів), не
-         плутати з /webhooks/website/pixel.js (той трекає сайти КЛІЄНТІВ CRM). Рішення власника
-         2026-09-10: градація ліда 10%/50%/100% (реєстрація/перший товар-замовлення/оплата) —
-         server-side половина в stanok-backend/backend/src/lib/adConversions.js, тут лише
-         base-скрипти + client-side CompleteRegistration (App.jsx LoginScreen).
-         import.meta.env.VITE_META_PIXEL_ID/VITE_TIKTOK_PIXEL_ID — той самий спосіб читати
-         .env/Vercel env, що й VITE_API_URL в App.jsx (API_BASE); type="module" — інакше
-         import.meta недоступний. Якщо не задані — undefined, скрипт нижче сам себе не
-         ініціалізує (немає сенсу вантажити SDK заради нічого) — безпечно лишати цей код у
-         продакшені ще ДО того, як власник заведе реальні Pixel ID/access token у Meta Business
-         Manager / TikTok Ads Manager. -->
-    <script type="module">
-      (function () {
-        var metaPixelId = import.meta.env.VITE_META_PIXEL_ID;
-        if (!metaPixelId) return;
-        !(function (f, b, e, v, n, t, s) {
-          if (f.fbq) return;
-          n = f.fbq = function () {
-            n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
-          };
-          if (!f._fbq) f._fbq = n;
-          n.push = n;
-          n.loaded = !0;
-          n.version = "2.0";
-          n.queue = [];
-          t = b.createElement(e);
-          t.async = !0;
-          t.src = v;
-          s = b.getElementsByTagName(e)[0];
-          s.parentNode.insertBefore(t, s);
-        })(window, document, "script", "https://connect.facebook.net/en_US/fbevents.js");
-        // autoConfig=false — вимикає вбудовану в fbevents.js евристику "Automatic Configuration"
-        // (сканує кнопки/форми на сторінці й сама вигадує стандартні події типу Subscribe за
-        // текстом/класом кнопки). Живо зловлено 2026-09-10: спрацьовувало на БУДЬ-якій кнопці з
-        // класом .icon-btn (їх десятки по всій CRM — закрити, копіювати тощо) і засмічувало
-        // нашу точну градацію 10/50/100% вигаданими "Subscribe". Вимикається лише кодом, ДО
-        // fbq("init", ...) — тумблери в кабінеті Meta (Налаштування набору даних) на це не
-        // впливають, це окремий default усередині самого fbevents.js.
-        window.fbq("set", "autoConfig", false, metaPixelId);
-        window.fbq("init", metaPixelId);
-        window.fbq("track", "PageView");
-      })();
-    </script>
-    <script type="module">
-      (function () {
-        var tiktokPixelId = import.meta.env.VITE_TIKTOK_PIXEL_ID;
-        if (!tiktokPixelId) return;
-        !(function (w, d, t) {
-          w.TiktokAnalyticsObject = t;
-          var ttq = (w[t] = w[t] || []);
-          (ttq.methods = [
-            "page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie",
-          ]),
-            (ttq.setAndDefer = function (t, e) {
-              t[e] = function () {
-                t.push([e].concat(Array.prototype.slice.call(arguments, 0)));
-              };
-            });
-          for (var i = 0; i < ttq.methods.length; i++) ttq.setAndDefer(ttq, ttq.methods[i]);
-          (ttq.instance = function (t) {
-            for (var e = ttq._i[t] || [], n = 0; n < e.length; n++) ttq.setAndDefer(e, e[n]);
-            return e;
-          }),
-            (ttq.load = function (e, n) {
-              var i = "https://analytics.tiktok.com/i18n/pixel/events.js";
-              (ttq._i = ttq._i || {}), (ttq._i[e] = []), (ttq._i[e]._u = i), (ttq._t = ttq._t || {}), (ttq._t[e] = +new Date()), (ttq._o = ttq._o || {}), (ttq._o[e] = n || {});
-              var o = d.createElement("script");
-              (o.type = "text/javascript"), (o.async = !0), (o.src = i + "?sdkid=" + e + "&lib=" + t);
-              var a = d.getElementsByTagName("script")[0];
-              a.parentNode.insertBefore(o, a);
-            });
-          ttq.load(tiktokPixelId);
-          ttq.page();
-        })(window, document, "ttq");
-      })();
-    </script>
   </head>
   <body>
     <div id="root"></div>

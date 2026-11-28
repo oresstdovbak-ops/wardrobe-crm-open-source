@@ -1,18 +1,14 @@
 // Екрани поза Dashboard: вхід/реєстрація, підтвердження Telegram, скидання пароля,
 // прийняття запрошення менеджера.
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useLang } from "./i18n.jsx";
 import { API_BASE } from "./lib/api.js";
-import { captureAdsClickIds, getAdsClickData } from "./lib/adsClick.js";
 import { KeycapLogo } from "./components/logos.jsx";
 import { PasswordInput } from "./components/PasswordInput.jsx";
 
-export function LoginScreen({ onAuth, initialError }) {
+export function LoginScreen({ onAuth, existingSessionToken, onCancel }) {
   const { t } = useLang();
-  // Дефолт — "register": більшість, хто відкриває цей екран (особливо з реклами), ще не мають
-  // акаунту — форма входу першою відсіювала їх ще на старті (власник помітив 2026-09-13, що
-  // "входять дуже мало" саме тому).
-  const [mode, setMode] = useState("register"); // "login" | "register" | "forgot"
+  const [mode, setMode] = useState(existingSessionToken ? "register" : "login"); // "login" | "register" | "forgot"
   const [name, setName] = useState("");
   // "contact" — email, телефон або "@telegram_юзернейм" одним полем (бекенд сам розпізнає
   // формат, lib/contact.js classifyContact) — не окремі поля для кожного типу: email
@@ -20,10 +16,7 @@ export function LoginScreen({ onAuth, initialError }) {
   // може зареєструватись і телефоном/Telegram теж (обговорено з власником 2026-08-24).
   const [contact, setContact] = useState("");
   const [password, setPassword] = useState("");
-  // initialError — гостьовий вхід (App(), автобутстреп) не вдався (мережа/rate-limit), і людину
-  // мовчки перекинуло сюди, на класичну форму. Без цього тут був би просто порожній екран без
-  // жодного натяку, чому раптом видно форму замість звичного одразу-в-CRM.
-  const [error, setError] = useState(initialError || null);
+  const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   // 2FA (Налаштування → Безпека): логін власника з увімкненим 2FA повертає { twoFaRequired:
@@ -36,12 +29,6 @@ export function LoginScreen({ onAuth, initialError }) {
   // pending-результат тут і показуємо окремий крок підтвердження ПЕРЕД тим, як пустити в CRM
   // (onAuth), а не мовчки лишати непідтвердженим без жодного пояснення.
   const [pendingAuth, setPendingAuth] = useState(null); // { token, business, member, telegramLinkUrl }
-
-  // Раз при заході на екран логіну/реєстрації — ловимо fbclid/ttclid з URL, поки вони ще там
-  // (captureAdsClickIds вище).
-  useEffect(() => {
-    captureAdsClickIds();
-  }, []);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -61,40 +48,30 @@ export function LoginScreen({ onAuth, initialError }) {
         return;
       }
 
-      const path = mode === "login" ? "/api/auth/login" : "/api/auth/register";
+      const path = existingSessionToken ? "/api/auth/complete-registration" : mode === "login" ? "/api/auth/login" : "/api/auth/register";
       const body =
         mode === "login"
           ? { contact, password, ...(twoFaRequired ? { totpCode } : {}) }
-          : { name, contact, password, ...getAdsClickData() };
+          : { name, contact, password };
       const res = await fetch(`${API_BASE}${path}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(existingSessionToken && { Authorization: `Bearer ${existingSessionToken}` }),
+        },
         body: JSON.stringify(body),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || t("Помилка"));
-      if (mode === "register" && data.pixelEventId) {
-        // Client-side дублює server-side подію (routes/auth.js) з ТИМ САМИМ event id — Meta/
-        // TikTok дедуплікують дві копії за ним, а не рахують реєстрацію двічі. fbq/ttq — з
-        // Meta Pixel/TikTok Pixel base-скриптів (index.html), можуть бути відсутні, якщо
-        // піксель ще не підключено (VITE_META_PIXEL_ID/VITE_TIKTOK_PIXEL_ID не задані) або
-        // заблоковано adblock'ом — тому лише опційний виклик, ніколи не блокує реєстрацію.
-        try {
-          window.fbq?.("track", "CompleteRegistration", { value: 30, currency: "UAH" }, { eventID: data.pixelEventId });
-          window.ttq?.track("CompleteRegistration", { value: 30, currency: "UAH" }, { event_id: data.pixelEventId });
-        } catch {
-          // ignore — трекінг ніколи не повинен зламати реєстрацію
-        }
-      }
       if (data.twoFaRequired) {
         setTwoFaRequired(true);
         return;
       }
       if (data.telegramLinkUrl) {
-        setPendingAuth(data);
+        setPendingAuth({ ...data, token: data.token || existingSessionToken });
         return;
       }
-      onAuth(data.token, data.business, data.member || null);
+      onAuth(data.token || existingSessionToken, data.business, data.member || null);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -187,7 +164,7 @@ export function LoginScreen({ onAuth, initialError }) {
         <div style={{ fontSize: 12.5, color: "#868C7C", marginBottom: 18, textAlign: "center" }}>
           {twoFaRequired && t("Введи код з застосунку-автентифікатора")}
           {!twoFaRequired && mode === "login" && t("Увійти у свій бізнес-акаунт")}
-          {!twoFaRequired && mode === "register" && t("Зареєструвати новий бізнес")}
+          {!twoFaRequired && mode === "register" && t(existingSessionToken ? "Налаштувати вхід" : "Зареєструвати новий бізнес")}
           {!twoFaRequired && mode === "forgot" && t("Введи email, телефон або Telegram — надішлемо посилання для скидання пароля")}
         </div>
 
@@ -252,7 +229,9 @@ export function LoginScreen({ onAuth, initialError }) {
             : t("Надіслати лист")}
         </button>
 
-        {twoFaRequired ? (
+        {existingSessionToken ? (
+          <button className="login-switch" type="button" onClick={onCancel}>{t("Скасувати")}</button>
+        ) : twoFaRequired ? (
           <div className="login-switch" onClick={() => { setTwoFaRequired(false); setTotpCode(""); setError(null); }}>
             <span>{t("← Назад")}</span>
           </div>

@@ -13,8 +13,7 @@ Wardrobe CRM зроблено для дропшиперів і невелики�
 
 ## Docs
 
-- [Про продукт, ціни, порівняння з конкурентами, FAQ](https://wardrobecrm.vercel.app/about.html)
-- [Топ-5 CRM для товарного бізнесу на маркетплейсах в Україні 2026 (порівняння з keyCRM, SalesDrive, Sitniks CRM, LP-CRM)](https://wardrobecrm.vercel.app/top-crm-tovarka-2026.html)
+- [Про проєкт](https://wardrobecrm.vercel.app/about.html)
 - [Журнал оновлень](https://wardrobecrm.vercel.app/updates.html)
 - [Політика конфіденційності](https://wardrobecrm.vercel.app/privacy.html)
 - [Застосунок](https://wardrobecrm.vercel.app/)

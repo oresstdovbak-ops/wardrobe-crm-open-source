@@ -1,15 +1,10 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLang, LOCALE_BY_LANG } from "./i18n.jsx";
 import CatalogSyncModal from "./CatalogSyncModal.jsx";
 import { useAsyncGuards } from "./lib/useAsyncGuards.js";
 import { authHeaders, API_BASE, api } from "./lib/api.js";
 import { buildWeekChart, EMPTY_STATS } from "./lib/domain.js";
 import { ErrorBoundary } from "./components/ErrorBoundary.jsx";
-import { TelegramConfirmScreen } from "./AuthScreens.jsx";
-import {
-  BILLING_UI_ENABLED, TRIAL_WARNING_THRESHOLDS_TRIAL, TRIAL_WARNING_THRESHOLDS_SUBSCRIBED,
-  ENGAGED_VISIT_THRESHOLD_MS,
-} from "./lib/config.js";
 import { FinanceTab } from "./tabs/FinanceTab.jsx";
 import { SettingsTab } from "./tabs/SettingsTab.jsx";
 import { DetailedStatsTab } from "./tabs/DetailedStatsTab.jsx";
@@ -31,10 +26,6 @@ import { PlatformImportModal } from "./views/PlatformImportModal.jsx";
 import { Sidebar } from "./views/Sidebar.jsx";
 import { InstallBanner } from "./views/InstallBanner.jsx";
 import { TitleBar } from "./views/TitleBar.jsx";
-import { GuestBanner } from "./views/GuestBanner.jsx";
-import { GuestRegisterModal } from "./views/GuestRegisterModal.jsx";
-import { BillingWarningModal } from "./views/BillingWarningModal.jsx";
-import { BillingPaywall } from "./views/BillingPaywall.jsx";
 import dashboardCss from "./styles/dashboard.css?inline";
 import { useJarvisDomain } from "./domains/useJarvisDomain.jsx";
 import { useMarketDomain } from "./domains/useMarketDomain.js";
@@ -43,13 +34,12 @@ import { useNovaPoshtaDomain } from "./domains/useNovaPoshtaDomain.js";
 import { useChatsDomain } from "./domains/useChatsDomain.js";
 import { useProductsDomain } from "./domains/useProductsDomain.js";
 import { useSettingsDomain } from "./domains/useSettingsDomain.js";
-import { useGuestDomain } from "./domains/useGuestDomain.js";
 import { useShellDomain } from "./domains/useShellDomain.js";
 import { useShippingDomain } from "./domains/useShippingDomain.js";
 
 import { X } from "lucide-react";
 
-export function Dashboard({ business, member, onBusinessUpdate, onSwitchBusiness, onLogout, onRequestLogin }) {
+export function Dashboard({ business, member, onBusinessUpdate, onSwitchBusiness, onLogout, onSetupSignIn }) {
   const { t, lang, setLang } = useLang();
   const isMember = !!member;
   // Спільні запобіжники асинхронних дій (lib/asyncGuards.js): замок від подвійного кліку
@@ -166,21 +156,6 @@ export function Dashboard({ business, member, onBusinessUpdate, onSwitchBusiness
   const [integrations, setIntegrations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  // Підписка (routes/billing.js) — { trialEndsAt, subscriptionActive, daysLeft, blocked, priceUah }.
-  const [billing, setBilling] = useState(null);
-  const [billingBusy, setBillingBusy] = useState(false);
-  const [billingError, setBillingError] = useState(null);
-  const [billingBannerDismissed, setBillingBannerDismissed] = useState(false);
-  // Каскад попапів-попереджень (30/14/5/останній день) — на відміну від billingBannerDismissed
-  // вище (скидається щоперезавантаження, для банера "лишилось N днів"), тут кожен ПОРІГ,
-  // побачений власником, запамʼятовується в localStorage (billingWarnSeen:<дедлайн>) — інакше
-  // той самий попап зʼявлявся б повторно щоразу, коли відкрив CRM. Ключ включає саму дату
-  // дедлайну, тож новий цикл підписки (нове subscriptionRenewsAt щомісяця) — це вже "новий"
-  // набір непобачених порогів, а не назавжди замовчений попап. Сам стан нижче — лише "який
-  // конкретний попап щойно закрили цієї сесії" (billingWarningThreshold рахується через
-  // useMemo від billing+localStorage, не useState+useEffect — інакше запис у localStorage
-  // синхронно всередині ефекту ловить react-hooks/set-state-in-effect).
-  const [billingWarningDismissed, setBillingWarningDismissed] = useState(null);
   const [confirmDialog, setConfirmDialog] = useState(null); // { message, onConfirm } | null
   const askConfirm = (message, onConfirm) => setConfirmDialog({ message, onConfirm });
   // Заміна системного window.alert() — той самий підхід, що й у confirmDialog вище/
@@ -188,50 +163,6 @@ export function Dashboard({ business, member, onBusinessUpdate, onSwitchBusiness
   const [noticeDialog, setNoticeDialog] = useState(null); // { message } | null
   const showNotice = (message) => setNoticeDialog({ message });
   const [contextMenu, setContextMenu] = useState(null); // { x, y, hasSelection, isEditable, hasValue } | null
-
-  // Гостьовий акаунт (App.jsx, POST /api/auth/guest, рішення власника 2026-09-13) — без
-  // контакту+паролю доступ лежить ЛИШЕ в localStorage цього браузера: очистив дані/зайшов з
-  // іншого пристрою — і все, що встиг зробити, недосяжне назавжди. Попап навмисно "нав'язливий"
-  // (сам власник це прямо попросив) і з 2026-09-14 відкривається ОДРАЗУ при заході — не через
-  // затримку — і одразу в режимі "лиши контакт" (guestSoftMode=true), а не повної реєстрації:
-  // власник свідомо розв'язав ці два кроки (POST /leave-contact — один рядок без паролю; повна
-  // реєстрація лишається окремою дією через банер нижче). Далі сам повертається що
-  // GUEST_NAG_REPEAT_MS, поки контакт не лишено. Банер під сайдбаром — без хреста, єдиний спосіб
-  // його прибрати — лишити контакт або таки закінчити реєстрацію.
-  const isGuestBusiness = !!business?.isGuest;
-  const [guestModalOpen, setGuestModalOpen] = useState(false);
-  // Реєстрація через Telegram — акаунт уже "закріплено" на бекенді, але бот не може писати
-  // юзернейму, поки не натиснуто Start (той самий крок, що й TelegramConfirmScreen при
-  // звичайній реєстрації, LoginScreen нижче) — тому окремий full-screen крок, не мовчазне закриття.
-  const [guestTelegramLinkUrl, setGuestTelegramLinkUrl] = useState(null);
-  // Найслабший рівень ліда для Value Optimization кампанії (POST /api/auth/engaged-visit,
-  // ENGAGED_VISIT_THRESHOLD_MS вище) — рахуємо лише час із видимою вкладкою, не просто "минуло
-  // 20с з відкриття", інакше фонова вкладка чи бот, що завантажив сторінку й пішов, теж
-  // рахувались би "залученим візитом". Один виклик на весь час, поки isGuestBusiness — бекенд
-  // (markEngagedVisitOnce) усе одно дедуплікує за adsEngagedVisitEventSentAt, але локальний
-  // firedOrStopped уникає зайвих запитів кожні 2с після спрацювання.
-  useEffect(() => {
-    if (!isGuestBusiness) return;
-    let firedOrStopped = false;
-    let activeMs = 0;
-    let lastTick = Date.now();
-    const interval = setInterval(() => {
-      if (firedOrStopped) return;
-      const now = Date.now();
-      if (document.visibilityState === "visible") activeMs += now - lastTick;
-      lastTick = now;
-      if (activeMs >= ENGAGED_VISIT_THRESHOLD_MS) {
-        firedOrStopped = true;
-        api("/api/auth/engaged-visit", { method: "POST" }).catch(() => {
-          // трекінг ніколи не повинен щось ламати чи показувати помилку людині
-        });
-      }
-    }, 2000);
-    return () => {
-      firedOrStopped = true;
-      clearInterval(interval);
-    };
-  }, [isGuestBusiness]);
 
   // Замінюємо системне контекстне меню (right-click) власним, у стилі застосунку — типова
   // "системна" поведінка (копіювати/вирізати/вставити/виділити все) виглядає інакше в
@@ -454,9 +385,7 @@ export function Dashboard({ business, member, onBusinessUpdate, onSwitchBusiness
     if (weekR.status === "fulfilled") setWeekData(buildWeekChart(weekR.value));
     if (integrationsR.status === "fulfilled") setIntegrations(integrationsR.value);
 
-    // 402 (підписка) не показуємо як звичайний червоний банер помилки — його бере на себе
-    // paywall-екран (onSubscriptionRequired нижче), інакше вийшло б дублювання.
-    const realError = results.find((r) => r.status === "rejected" && r.reason?.status !== 403 && r.reason?.status !== 402);
+    const realError = results.find((r) => r.status === "rejected" && r.reason?.status !== 403);
     if (realError) setError(realError.reason.message);
     setLoading(false);
   };
@@ -468,92 +397,6 @@ export function Dashboard({ business, member, onBusinessUpdate, onSwitchBusiness
       if (latest.isCurrent("chats", token)) setChats(data);
     } catch (e) {
       setError(e.message);
-    }
-  };
-
-  // Який поріг (30/14/5/0) зараз актуальний — чисте похідне значення (useMemo, не
-  // useState+useEffect): читає localStorage (які пороги вже позначені побаченими для ЦЬОГО
-  // дедлайну) під час рендеру, нічого не пише. Запис відбувається лише в
-  // dismissBillingWarning() нижче — реальному user-жесті (закрив попап), не побічним ефектом
-  // рендеру.
-  const billingWarningThreshold = useMemo(() => {
-    if (!BILLING_UI_ENABLED || !billing || billing.blocked || billing.daysLeft == null) return null;
-    const deadlineAt = billing.subscriptionActive ? billing.subscriptionRenewsAt : billing.trialEndsAt;
-    if (!deadlineAt) return null;
-    const thresholds = billing.subscriptionActive ? TRIAL_WARNING_THRESHOLDS_SUBSCRIBED : TRIAL_WARNING_THRESHOLDS_TRIAL;
-    let seen = [];
-    try {
-      seen = JSON.parse(localStorage.getItem(`billingWarnSeen:${deadlineAt}`) || "[]");
-    } catch {
-      seen = [];
-    }
-    // Усі пороги, до яких ми вже "докотились" (daysLeft <= поріг) і ще не показані — беремо
-    // НАЙТУГІШИЙ (мінімальний) з них: якщо власник не заходив тижнями й одразу побачив
-    // daysLeft=3, показуємо одразу найактуальніший "5 днів", а не застарілий "30 днів".
-    const candidates = thresholds.filter((th) => billing.daysLeft <= th && !seen.includes(th));
-    if (!candidates.length) return null;
-    const hit = Math.min(...candidates);
-    // Закритий рівно цей попап цієї сесії (до localStorage-запису при наступному завантаженні
-    // billing з бекенду) — інакше він блимнув би знову при кожному ре-рендері до наступного
-    // reload.
-    if (billingWarningDismissed === `${deadlineAt}:${hit}`) return null;
-    return hit;
-  }, [billing, billingWarningDismissed]);
-
-  const dismissBillingWarning = () => {
-    if (!billing || billingWarningThreshold == null) return;
-    const deadlineAt = billing.subscriptionActive ? billing.subscriptionRenewsAt : billing.trialEndsAt;
-    const thresholds = billing.subscriptionActive ? TRIAL_WARNING_THRESHOLDS_SUBSCRIBED : TRIAL_WARNING_THRESHOLDS_TRIAL;
-    const storageKey = `billingWarnSeen:${deadlineAt}`;
-    let seen;
-    try {
-      seen = JSON.parse(localStorage.getItem(storageKey) || "[]");
-    } catch {
-      seen = [];
-    }
-    const candidates = thresholds.filter((th) => billing.daysLeft <= th);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify([...new Set([...seen, ...candidates])]));
-    } catch {
-      // localStorage недоступний (приватний режим тощо) — попап просто показуватиметься
-      // повторно щоразу, не критично.
-    }
-    setBillingWarningDismissed(`${deadlineAt}:${billingWarningThreshold}`);
-  };
-
-  // Текст попапу — окремо для тріалу й для вже оплаченої підписки (там це нагадування про
-  // НАСТУПНЕ списання, а не про кінець безкоштовного періоду), і окремо для "0" (останній
-  // день — ще доступно сьогодні, але не наступного дня, billing.js daysLeft < 0).
-  const billingWarningCopy = (() => {
-    if (billingWarningThreshold == null || !billing) return null;
-    const price = billing.priceUah;
-    if (billing.subscriptionActive) {
-      if (billingWarningThreshold === 0) {
-        return { title: t("Сьогодні списання за підписку"), body: t("Сьогодні відбудеться автоматичне списання {{price}} грн за підписку Wardrobe CRM.", { price }) };
-      }
-      return { title: t("Наближається списання за підписку"), body: t("За {{d}} дн. відбудеться автоматичне списання {{price}} грн за підписку Wardrobe CRM.", { d: billingWarningThreshold, price }) };
-    }
-    if (billingWarningThreshold === 30) {
-      return { title: t("Перший місяць — безкоштовно"), body: t("У тебе місяць безкоштовного доступу до Wardrobe CRM без картки. Після цього — {{price}} грн/міс.", { price }) };
-    }
-    if (billingWarningThreshold === 0) {
-      return { title: t("Сьогодні останній день безкоштовного доступу"), body: t("З завтра доступ буде призупинено, поки не підключиш підписку {{price}} грн/міс. Дані нікуди не зникнуть.", { price }) };
-    }
-    return { title: t("Безкоштовний період закінчується"), body: t("Лишилось {{d}} дн. безкоштовного доступу — підключи підписку {{price}} грн/міс, щоб не втратити доступ.", { d: billingWarningThreshold, price }) };
-  })();
-
-  const payForSubscription = async () => {
-    setBillingBusy(true);
-    setBillingError(null);
-    try {
-      // Монобанк-еквайринг (2026-09-05, замінив LiqPay) одразу віддає готове посилання на
-      // оплату — на відміну від LiqPay тут не треба самим будувати приховану форму з підписом,
-      // просто переходимо туди.
-      const { checkoutUrl } = await api("/api/billing/checkout", { method: "POST" });
-      window.location.href = checkoutUrl;
-    } catch (e) {
-      setBillingError(e.message);
-      setBillingBusy(false);
     }
   };
 
@@ -850,7 +693,7 @@ export function Dashboard({ business, member, onBusinessUpdate, onSwitchBusiness
   });
 
   const integrationsDomain = useIntegrationsDomain({
-    loadAll, senderForm, setAutoReportMode, setAutoReportNotice, setBilling, setError, setSenderSetupOpen, t,
+    loadAll, senderForm, setAutoReportMode, setAutoReportNotice, setError, setSenderSetupOpen, t,
   });
 
   const novaPoshtaDomain = useNovaPoshtaDomain({
@@ -881,10 +724,6 @@ export function Dashboard({ business, member, onBusinessUpdate, onSwitchBusiness
     onSwitchBusiness, setAutoReportMode, setAutoReportNotice, setError, setLang, t, tab,
   });
 
-  const guestDomain = useGuestDomain({
-    business, dismissBillingWarning, isGuestBusiness, onBusinessUpdate, setGuestModalOpen, setGuestTelegramLinkUrl,
-  });
-
   const shellDomain = useShellDomain({
     business, isElectron, isMember, isStandalone, member, orders, products, setChatCategoryTab,
     setInstallBannerDismissed, setServerNotifs, setTab, setWasStandaloneOnFullscreenEnter, t,
@@ -898,65 +737,6 @@ export function Dashboard({ business, member, onBusinessUpdate, onSwitchBusiness
     <div className={isElectron ? "app is-electron" : "app"}>
       <style>{dashboardCss}</style>
 
-      {BILLING_UI_ENABLED && billing?.blocked && (
-        <BillingPaywall
-          billing={billing} billingBusy={billingBusy} billingError={billingError}
-          payForSubscription={payForSubscription} t={t}
-        />
-      )}
-
-      {/* Каскад попапів-попереджень (30/14/5/останній день) — на відміну від блокуючого
-          екрана вище (доступ реально перекрито), тут доступ ще є: попап можна відразу
-          закрити (X або клік по фону), просто щоб не пропустити наближення оплати. */}
-      {/* Маленька закривана панелька в правому верхньому куті (власник 2026-09-14: замінює
-          колишній блокуючий попап на весь екран — той самий "install-banner" стиль/токени
-          (var(--panel)/var(--border)), просто інше розташування й з хрестиком, бо на відміну
-          від нього тут потрібне закриття). Без затемнення фону — нічого не блокує, решта CRM
-          лишається клікабельною позаду. */}
-      {BILLING_UI_ENABLED && billingWarningCopy && (
-        <BillingWarningModal
-          billing={billing} billingBusy={billingBusy} billingError={billingError}
-          billingWarningCopy={billingWarningCopy} billingWarningThreshold={billingWarningThreshold}
-          dismissBillingWarning={dismissBillingWarning} payForSubscription={payForSubscription} t={t}
-        />
-      )}
-
-      {/* Гостьовий акаунт (2026-09-13) — крок підтвердження Telegram ПІСЛЯ успішного
-          "закріплення" (той самий бот-механізм, що й TelegramConfirmScreen на звичайній
-          реєстрації) перекриває ввесь Dashboard, поки власник не натисне Start у боті. */}
-      {isGuestBusiness && guestTelegramLinkUrl && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 1000 }}>
-          <TelegramConfirmScreen
-            telegramLinkUrl={guestTelegramLinkUrl}
-            onContinue={() => {
-              setGuestTelegramLinkUrl(null);
-              setGuestModalOpen(false);
-            }}
-          />
-        </div>
-      )}
-
-      {/* !billingWarningCopy — не накладати на попап "перший місяць безкоштовно" (той самий
-          момент: щойно заведений гостьовий бізнес одразу отримує trialEndsAt). Наступна
-          спроба таймера (GUEST_NAG_REPEAT_MS) підхопить, коли той попап уже закриють. */}
-      {isGuestBusiness && !guestTelegramLinkUrl && !billingWarningCopy && guestModalOpen && (
-        <GuestRegisterModal
-         {...guestDomain}
-         onRequestLogin={onRequestLogin}
-          t={t}
-        />
-      )}
-
-      {/* Персистентний банер під сайдбаром — навмисно БЕЗ хреста (єдиний спосіб прибрати —
-          таки зареєструватись), той самий install-banner вигляд, що й у банера встановлення
-          застосунку нижче, просто інший привід. */}
-      {isGuestBusiness && !guestTelegramLinkUrl && (
-        <GuestBanner
-         {...guestDomain}
-         t={t}
-        />
-      )}
-
       <TitleBar
         {...shellDomain}
         isElectron={isElectron} isStandalone={isStandalone}
@@ -968,10 +748,7 @@ export function Dashboard({ business, member, onBusinessUpdate, onSwitchBusiness
         <div className="mobile-nav-backdrop" onClick={() => setMobileNavOpen(false)} />
       )}
 
-      {/* Гостьовий банер нижче — той самий fixed-bottom .install-banner вигляд, тож обидва
-          одночасно накладались б одне на одне (перевірено живо). Гостю спершу треба закріпити
-          акаунт — пропозиція встановити застосунок актуальна вже ПІСЛЯ цього. */}
-      {!isElectron && !installedContext && !installBannerDismissed && !isGuestBusiness && (
+      {!isElectron && !installedContext && !installBannerDismissed && (
         <InstallBanner
          {...shellDomain}
          setInstallModalOpen={setInstallModalOpen} t={t}
@@ -991,33 +768,6 @@ export function Dashboard({ business, member, onBusinessUpdate, onSwitchBusiness
 
       {/* ---------------- MAIN ---------------- */}
       <div className="main">
-        {BILLING_UI_ENABLED && billing && !billing.subscriptionActive && !billing.blocked && billing.daysLeft != null && billing.daysLeft <= 7 && !billingBannerDismissed && (
-          <div
-            className="panel"
-            style={{
-              borderColor: "var(--amber)", fontSize: 12.5, marginBottom: 12,
-              display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap",
-            }}
-          >
-            <span>
-              {billing.daysLeft > 0
-                ? t("Безкоштовний період закінчується через {{d}} дн. — підключи підписку {{price}} грн/міс, щоб не втратити доступ.", { d: billing.daysLeft, price: billing.priceUah })
-                : t("Безкоштовний період закінчився сьогодні.")}
-            </span>
-            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <div
-                className="nav-item"
-                style={{ display: "inline-flex", border: "1px solid var(--border)", opacity: billingBusy ? 0.5 : 1, pointerEvents: billingBusy ? "none" : "auto" }}
-                onClick={payForSubscription}
-              >
-                {billingBusy ? t("Переходжу до оплати…") : t("Оплатити")}
-              </div>
-              <button className="icon-btn" title={t("Приховати")} onClick={() => setBillingBannerDismissed(true)}>
-                <X size={12} />
-              </button>
-            </div>
-          </div>
-        )}
         {error && (
           // Показуємо саме текст помилки. Раніше будь-яка помилка (навіть "Товар не знайдено")
           // обгорталась у "Не вдалось звʼязатись із сервером… бекенд запущено на localhost:4000" —
@@ -1187,15 +937,13 @@ export function Dashboard({ business, member, onBusinessUpdate, onSwitchBusiness
            {...settingsDomain}
            askConfirm={askConfirm}
             autoReportMode={autoReportMode} autoReportNotice={autoReportNotice}
-            billing={billing}
-            billingBusy={billingBusy} billingError={billingError} business={business}
+            business={business}
             clearJarvisChat={clearJarvisChat}
             connectedTypes={connectedTypes}
             integrations={integrations}
             isMember={isMember}
             lang={lang}
-            onLogout={onLogout}
-            payForSubscription={payForSubscription}
+            onLogout={onLogout} onSetupSignIn={onSetupSignIn}
             setNpCityResults={setNpCityResults} setNpWarehouseResults={setNpWarehouseResults}
             setSenderForm={setSenderForm} setSenderSetupOpen={setSenderSetupOpen}
             setSenderWarehouseType={setSenderWarehouseType}

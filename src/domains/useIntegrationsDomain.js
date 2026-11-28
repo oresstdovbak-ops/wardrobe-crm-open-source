@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
-import { api, onSubscriptionRequired } from "../lib/api.js";
-import { BILLING_UI_ENABLED } from "../lib/config.js";
+import { api } from "../lib/api.js";
 
 // Стан і дії домену, якими користується лише IntegrationsTab. Винесено з Dashboard
 // (App.jsx) дослівно; хук викликається в Dashboard, тому стан живе стільки ж, скільки й раніше.
 export function useIntegrationsDomain({
-  loadAll, senderForm, setAutoReportMode, setAutoReportNotice, setBilling, setError, setSenderSetupOpen, t,
+  loadAll, senderForm, setAutoReportMode, setAutoReportNotice, setError, setSenderSetupOpen, t,
 }) {
   const [instagramNotice, setInstagramNotice] = useState(null);
   const [olxNotice, setOlxNotice] = useState(null);
@@ -60,12 +59,6 @@ export function useIntegrationsDomain({
   const [websiteAnalytics, setWebsiteAnalytics] = useState(null);
   const [websiteAnalyticsLoading, setWebsiteAnalyticsLoading] = useState(false);
 
-  // AdsAI (окремий продукт — Fable 5 сам веде рекламу в Meta/TikTok/Google) — те саме
-  // "один клік без форми, ключ генерує бекенд", що й website вище, тому окрема панель, а не
-  // новий копі-хендлер: copyWebsiteSnippet/websiteCopyNotice нижче перевикористовуються як є.
-  const [adsaiPanelOpen, setAdsaiPanelOpen] = useState(false);
-  const [adsaiConnecting, setAdsaiConnecting] = useState(false);
-
   const saveSenderAddress = async () => {
     if (!senderForm.cityRef || !senderForm.warehouseRef) return;
     try {
@@ -85,19 +78,7 @@ export function useIntegrationsDomain({
     }
   };
 
-  const loadBillingStatus = async () => {
-    try {
-      setBilling(await api("/api/billing/status"));
-    } catch {
-      // billing.js сам ніколи не гейтиться — якщо цей запит упав, це технічна помилка
-      // (мережа/бекенд), не привід зациклити на paywall-екрані; тихо пропускаємо.
-    }
-  };
-
   useEffect(() => {
-    // Слухач 402 з api() — може прилетіти з БУДЬ-якого запиту в застосунку, не лише звідси.
-    const offSubscriptionRequired = BILLING_UI_ENABLED ? onSubscriptionRequired(() => loadBillingStatus()) : null;
-    if (BILLING_UI_ENABLED) loadBillingStatus();
     // ШІ-підказки під чатами (aiNote) — сесійна річ: показують результат останньої перевірки,
     // поки CRM відкрита. Раніше чистились лише при старті бекенд-ПРОЦЕСУ (index.js) — на
     // десктопі це збігається зі стартом застосунку (Electron перезапускає й бекенд), але на
@@ -143,15 +124,7 @@ export function useIntegrationsDomain({
       if (googleStatus === "connected") setAutoReportMode("sheets");
       window.history.replaceState({}, "", window.location.pathname);
     }
-    // redirectUrl монобанку після оплати — сам платіж підтверджується вебхуком (асинхронно, за
-    // кілька секунд), тут лише перезапитуємо статус і показуємо нотіс, не довіряючи query-параметру.
-    const billingParam = params.get("billing");
-    if (BILLING_UI_ENABLED && billingParam === "success") {
-      window.history.replaceState({}, "", window.location.pathname);
-      setTimeout(loadBillingStatus, 3000);
-    }
     return () => {
-      offSubscriptionRequired?.();
       offOlxDone?.();
     };
   }, []);
@@ -366,21 +339,6 @@ export function useIntegrationsDomain({
     }
   };
 
-  // AdsAI — так само, як connectWebsite: жодного токена від власника, бекенд сам генерує
-  // apiKey (routes/integrations.js) і показує його в панелі нижче для копіювання в AdsAI.
-  const connectAdsai = async () => {
-    setAdsaiConnecting(true);
-    try {
-      await api("/api/integrations/adsai/connect", { method: "POST", body: JSON.stringify({}) });
-      setAdsaiPanelOpen(true);
-      await loadAll();
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setAdsaiConnecting(false);
-    }
-  };
-
   const copyWebsiteSnippet = async (text, label) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -392,10 +350,10 @@ export function useIntegrationsDomain({
   };
 
   return {
-    adsaiConnecting, adsaiPanelOpen, connectAdsai, connectInstagram, connectOlx, connectWebsite,
+    connectInstagram, connectOlx, connectWebsite,
     connectWithMultiToken, connectWithToken, copyWebsiteSnippet, disconnectIntegration, disconnectMultiAccount,
     expandedAccountTypes, igSyncing, igSyncNotice, instagramNotice, loadWebsiteAnalytics, MULTI_ACCOUNT_TYPES,
-    MULTI_TOKEN_FIELDS_BY_TYPE, multiTokenFormValues, olxNotice, saveSenderAddress, setAdsaiPanelOpen,
+    MULTI_TOKEN_FIELDS_BY_TYPE, multiTokenFormValues, olxNotice, saveSenderAddress,
     setMultiTokenFormValues, setTokenFormError, setTokenFormLabel, setTokenFormOpenType, setTokenFormValue,
     setWebsitePanelOpen, syncInstagramHistory, toggleAccountsExpanded, toggleWebsiteSetting, TOKEN_FIELD_BY_TYPE,
     tokenFormBusy, tokenFormError, tokenFormLabel, tokenFormOpenType, tokenFormValue, websiteAnalytics,

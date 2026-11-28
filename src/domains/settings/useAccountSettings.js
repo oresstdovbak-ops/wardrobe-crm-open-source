@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api } from "../../lib/api.js";
 
-// Акаунт (вихід), підписка, профіль бізнесу і прив'язка Telegram для входу.
+// Акаунт (вихід), профіль бізнесу і прив'язка Telegram для входу.
 // Стан і дії цієї секції «Налаштувань» (розмітка — tabs/settings/AccountSection.jsx). Викликається з
 // useSettingsDomain, тобто в Dashboard: стан не скидається при перемиканні вкладок.
 export function useAccountSettings({

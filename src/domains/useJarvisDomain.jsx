@@ -39,7 +39,7 @@ export function useJarvisDomain({
   // для аналізу чатів) — власник, який лишив там DUM-E, найімовірніше, і в чаті хоче DUM-E.
   const [jarvisModel, setJarvisModel] = useState(business?.aiProvider || "groq");
 
- // "claude" (Jarvis, платна) | "groq" (DUM-E, дефолт)
+ // "claude" (Jarvis) | "groq" (DUM-E, дефолт)
   const [jarvisEffort, setJarvisEffort] = useState("medium");
 
  // "low" | "medium" | "high"

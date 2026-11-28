@@ -1,4 +1,4 @@
-import { ChevronRight, Copy, Globe, KeyRound, Unplug } from "lucide-react";
+import { ChevronRight, Copy, Globe, Unplug } from "lucide-react";
 import React from "react";
 import { IntegrationAvatar } from "../components/IntegrationAvatar.jsx";
 import {
@@ -10,12 +10,12 @@ import { WAREHOUSE_TYPES, warehouseTypeOf } from "../lib/domain.js";
 // Розмітка вкладки "integrations" — винесена з Dashboard (App.jsx) дослівно. Стан і обробники
 // поки що живуть у Dashboard і приходять пропсами; IntegrationsTab нічого не зберігає сам.
 export function IntegrationsTab({
-  adsaiConnecting, adsaiPanelOpen, connectAdsai, connectedTypes, connectInstagram, connectOlx, connectWebsite,
+  connectedTypes, connectInstagram, connectOlx, connectWebsite,
   connectWithMultiToken, connectWithToken, copyWebsiteSnippet, disconnectIntegration, disconnectMultiAccount,
   expandedAccountTypes, igSyncing, igSyncNotice, instagramNotice, integrations, loadWebsiteAnalytics,
   MULTI_ACCOUNT_TYPES, MULTI_TOKEN_FIELDS_BY_TYPE, multiTokenFormValues, npCityResults, npWarehouseResults,
   npWarehouseSearchError, olxNotice, saveSenderAddress, searchNpCities, searchNpWarehouses, senderForm,
-  senderSetupOpen, senderWarehouseType, setAdsaiPanelOpen, setMultiTokenFormValues, setNpCityResults,
+  senderSetupOpen, senderWarehouseType, setMultiTokenFormValues, setNpCityResults,
   setNpWarehouseResults, setSenderForm, setSenderSetupOpen, setSenderWarehouseType, setTokenFormError,
   setTokenFormLabel, setTokenFormOpenType, setTokenFormValue, setWebsitePanelOpen, syncInstagramHistory, t,
   toggleAccountsExpanded, toggleWebsiteSetting, TOKEN_FIELD_BY_TYPE, tokenFormBusy, tokenFormError, tokenFormLabel,
@@ -79,12 +79,7 @@ export function IntegrationsTab({
           { type: "rozetka", label: "Rozetka", icon: <RozetkaLogo size={20} /> },
           { type: "kasta", label: "Kasta", icon: <KastaLogo size={20} /> },
           { type: "epicentr", label: t("Епіцентр"), icon: <EpicentrLogo size={20} /> },
-          { type: "adsai", label: "AdsAI", icon: <KeyRound size={20} /> },
         ]
-          // AdsAI — закрита бета: бекенд (routes/integrations.js) узагалі не повертає цей
-          // тип для бізнесів поза allowlist, тож рядок ховаємо тут же, а не показуємо
-          // "Не підключено" тому, кому ця фіча ще не призначена.
-          .filter((row) => row.type !== "adsai" || integrations.some((i) => i.type === "adsai"))
           .map((row) => {
           const connected = connectedTypes.has(row.type);
           const integrationInfo = integrations.find((i) => i.type === row.type);
@@ -131,13 +126,11 @@ export function IntegrationsTab({
                       ? integrationInfo?.maskedKey
                         ? t("Підключено · {{key}}", { key: integrationInfo.maskedKey })
                         : t("Підключено")
-                      : row.type === "adsai"
-                      ? t("Підключено · Fable 5 бачить виручку й маржу з CRM")
                       : MULTI_ACCOUNT_TYPES.has(row.type)
                       ? null // рендериться нижче окремо — клікабельний рядок з шевроном
                       : t("Підключено")
                     : row.type === "anthropic"
-                    ? t("Не підключено · Jarvis працює на безкоштовному DUM-E")
+                    ? t("Не підключено · використовується DUM-E")
                     : t("Не підключено")}
                   {/* Мультиакаунтні типи — рядок статусу подвійно клікабельний
                       (текст+шеврон), розгортає/згортає список акаунтів нижче. Згорнутий
@@ -287,24 +280,6 @@ export function IntegrationsTab({
                     }}
                   >
                     {t("Піксель і налаштування")}
-                  </div>
-                )}
-                {row.type === "adsai" && !connected && (
-                  <div
-                    className="nav-item"
-                    style={{ display: "inline-flex", border: "1px solid var(--border)", opacity: adsaiConnecting ? 0.5 : 1, pointerEvents: adsaiConnecting ? "none" : "auto" }}
-                    onClick={connectAdsai}
-                  >
-                    {adsaiConnecting ? t("Підключаю…") : t("Підключити")}
-                  </div>
-                )}
-                {row.type === "adsai" && connected && (
-                  <div
-                    className="nav-item"
-                    style={{ display: "inline-flex", border: "1px solid var(--border)" }}
-                    onClick={() => setAdsaiPanelOpen((v) => !v)}
-                  >
-                    {t("Ключ підключення")}
                   </div>
                 )}
                 {connected && !MULTI_ACCOUNT_TYPES.has(row.type) && (
@@ -467,28 +442,6 @@ export function IntegrationsTab({
                 <div className="nav-item" style={{ display: "inline-flex" }} onClick={() => setSenderSetupOpen(false)}>
                   {t("Скасувати")}
                 </div>
-              </div>
-            )}
-            {row.type === "adsai" && adsaiPanelOpen && connected && (
-              <div style={{ padding: "12px 14px", borderBottom: "1px solid var(--border)" }}>
-                <p className="panel-note" style={{ margin: "0 0 8px" }}>
-                  {t("Встав цей ключ у AdsAI (Fable 5) — одним ключем AdsAI отримує реальну виручку/собівартість з CRM після кожного оплаченого замовлення, і сам може спитати маржу й конверсію по чатах, коли шукає, що покращити в рекламі.")}
-                </p>
-                <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 10 }}>
-                  <code className="cost-input" style={{ flex: 1, minWidth: 0, width: "auto", overflowX: "auto", whiteSpace: "nowrap", padding: "6px 10px" }}>
-                    {integrationInfo?.apiKey}
-                  </code>
-                  <button
-                    className="icon-btn"
-                    title={t("Копіювати")}
-                    onClick={() => copyWebsiteSnippet(integrationInfo?.apiKey, "adsaiKey")}
-                  >
-                    <Copy size={13} />
-                  </button>
-                </div>
-                {websiteCopyNotice && (
-                  <p style={{ fontSize: 11.5, color: "var(--green)", margin: "0 0 10px" }}>{t("Скопійовано")}</p>
-                )}
               </div>
             )}
             {row.type === "website" && websitePanelOpen && connected && (

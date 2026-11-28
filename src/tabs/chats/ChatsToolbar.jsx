@@ -58,7 +58,7 @@ export function ChatsToolbar({
                     ? t("AI-автопілот для дроперів: ШІ сам веде переписку з дроперами в стилі власника й оформлює відправку для обраних платформ — без підтвердження перед кожним повідомленням")
                     : t("AI-автопілот: ШІ сам веде переписку в стилі власника й оформлює замовлення для обраних платформ — без підтвердження перед кожним повідомленням")) +
                   (enabledCount > 0 && isFreeAutopilot
-                    ? " " + t("(безкоштовний режим: лише відповідає й тегує, замовлення й ЕН не оформлює сам — підключи свій ключ Claude в Інтеграціях, щоб робив і це)")
+                    ? " " + t("(DUM-E відповідає й ставить теги. Для автоматичного оформлення замовлень і ЕН підключи Claude в Інтеграціях.)")
                     : "")
                 }
                 onClick={(e) => {
@@ -74,7 +74,7 @@ export function ChatsToolbar({
                 {t("Автопілот:")}&nbsp;
                 {enabledCount === 0 ? t("вимкнено") : t("{{n}} платформ(и)", { n: enabledCount })}
                 {enabledCount > 0 && isFreeAutopilot && (
-                  <span style={{ marginLeft: 5, fontSize: 10, color: "var(--text-faint)" }}>{t("· безкоштовний")}</span>
+                  <span style={{ marginLeft: 5, fontSize: 10, color: "var(--text-faint)" }}>{t("· DUM-E")}</span>
                 )}
                 <ChevronRight size={14} style={{ marginLeft: 4, transform: menuOpen ? "rotate(90deg)" : "none" }} />
               </div>

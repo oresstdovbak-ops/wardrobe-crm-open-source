@@ -1,12 +1,11 @@
-import { KeyRound, LogOut, User } from "lucide-react";
+import { LogOut, User } from "lucide-react";
 import { KeycapLogo } from "../../components/logos.jsx";
-import { BILLING_UI_ENABLED } from "../../lib/config.js";
 
-// Акаунт (вихід), підписка, профіль бізнесу і прив'язка Telegram для входу.
+// Акаунт (вихід), профіль бізнесу і прив'язка Telegram для входу.
 // Частина вкладки «Налаштування»: лише розмітка, стан і обробники приходять пропсами.
 export function AccountSection({
-  askConfirm, billing, billingBusy, billingError, business, clearJarvisChat, connectTelegramAuth, handleLogoUpload,
-  isMember, onLogout, payForSubscription, profileEmail, profileError, profileName, profileNotice, profilePhone,
+  askConfirm, business, clearJarvisChat, connectTelegramAuth, handleLogoUpload,
+  isMember, onLogout, onSetupSignIn, profileEmail, profileError, profileName, profileNotice, profilePhone,
   profileSaving, saveLogoUrl, saveProfile, savingLogo, setProfileEmail, setProfileName, setProfilePhone, t,
   telegramLinkError, telegramLinking, telegramLinkUrl,
 }) {
@@ -20,6 +19,9 @@ export function AccountSection({
         </div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
           <span style={{ fontSize: 12.5, color: "var(--text-muted)" }}>{business?.name}</span>
+          {business?.isGuest && !isMember && (
+            <button type="button" className="nav-item" onClick={onSetupSignIn}>{t("Налаштувати вхід")}</button>
+          )}
           <div
             className="nav-item"
             style={{ display: "inline-flex", border: "1px solid var(--red)", color: "var(--red)" }}
@@ -34,47 +36,6 @@ export function AccountSection({
           </div>
         </div>
       </div>
-
-      {BILLING_UI_ENABLED && !isMember && billing && (
-        <div className="panel">
-          <div className="panel-head">
-            <div className="panel-title" style={{ display: "flex", alignItems: "center", gap: 7 }}>
-              <KeyRound size={15} /> {t("Підписка")}
-            </div>
-            <span style={{ fontSize: 12, color: billing.subscriptionActive ? "var(--green)" : "var(--text-faint)" }}>
-              {billing.subscriptionActive
-                ? t("Активна")
-                : billing.trialEndsAt
-                ? t("Безкоштовний період")
-                : t("Без обмежень")}
-            </span>
-          </div>
-          <p className="panel-note" style={{ marginBottom: 10, lineHeight: 1.5 }}>
-            {billing.subscriptionActive
-              ? t("Підписка активна — {{price}} грн/міс, наступне списання: {{date}}.", {
-                  price: billing.priceUah,
-                  date: billing.subscriptionRenewsAt ? new Date(billing.subscriptionRenewsAt).toLocaleDateString() : "—",
-                })
-              : billing.trialEndsAt
-              ? t("Безкоштовно до {{date}} ({{d}} дн. лишилось). Далі — {{price}} грн/міс.", {
-                  date: new Date(billing.trialEndsAt).toLocaleDateString(),
-                  d: billing.daysLeft,
-                  price: billing.priceUah,
-                })
-              : t("Цей акаунт не має обмеження за датою — підписка не обов'язкова.")}
-          </p>
-          {!billing.subscriptionActive && (
-            <div
-              className="nav-item"
-              style={{ display: "inline-flex", border: "1px solid var(--border)", opacity: billingBusy ? 0.5 : 1, pointerEvents: billingBusy ? "none" : "auto" }}
-              onClick={payForSubscription}
-            >
-              {billingBusy ? t("Переходжу до оплати…") : t("Підключити підписку {{price}} грн/міс", { price: billing.priceUah })}
-            </div>
-          )}
-          {billingError && <p style={{ fontSize: 12, color: "var(--red)", marginTop: 8 }}>{billingError}</p>}
-        </div>
-      )}
 
       {!isMember && (
       <div className="panel">

@@ -219,7 +219,7 @@ export function JarvisTab({
                 fontWeight: jarvisModel === "groq" ? 900 : 700,
               }}
               onClick={() => setJarvisModel("groq")}
-              title={t("DUM-E — безкоштовний помічник, увімкнений за замовчуванням")}
+              title={t("DUM-E — помічник за замовчуванням")}
             >
               DUM-E
             </button>
@@ -236,7 +236,7 @@ export function JarvisTab({
                 fontWeight: jarvisModel === "claude" ? 900 : 700,
               }}
               onClick={() => setJarvisModel("claude")}
-              title={t("Jarvis (Claude) — платна опція, потребує власного ключа Anthropic")}
+              title={t("Jarvis (Claude) потребує власного ключа Anthropic")}
             >
               Jarvis
             </button>
