@@ -99,7 +99,7 @@
 
   <div class="summary">
     <span class="summary-label">Summary for reviewers / EN</span>
-    <p>Wardrobe CRM (product name "Stanok CRM" in Meta for Developers) is a multi-tenant CRM SaaS. Each business owner connects their own Instagram Professional account. Through the Instagram integration our backend receives: Direct Messages sent to that business's Instagram account, the sender's basic public profile info (username, profile picture, Instagram user id), and — only if the owner explicitly enables it — the message text may be forwarded to a third-party AI provider (Anthropic, Groq, or Mistral) to draft a suggested reply or classify the conversation. Data for each business is isolated from every other business on the platform. We do not sell data to third parties. The one exception is AdsAI, our own separate ad-management product: only if a business owner explicitly connects it, we share SHA-256-hashed phone numbers of that business's own delivered-order customers, used to build Custom/Lookalike Audiences on ad platforms — no raw phone numbers, names, or other fields leave the CRM for this purpose, and it is off by default. Deletion requests (including Meta's Data Deletion callback) are logged with a confirmation code and handled manually by the relevant business owner; contact below.</p>
+    <p>Wardrobe CRM (product name "Stanok CRM" in Meta for Developers) is a multi-tenant CRM SaaS. Each business owner connects their own Instagram Professional account. Through the Instagram integration our backend receives: Direct Messages sent to that business's Instagram account, the sender's basic public profile info (username, profile picture, Instagram user id), and — only if the owner explicitly enables it — the message text may be forwarded to a third-party AI provider (Anthropic, Groq, or Mistral) to draft a suggested reply or classify the conversation. Data for each business is isolated from every other business on the platform. We do not sell data to third parties. Deletion requests (including Meta's Data Deletion callback) are logged with a confirmation code and handled manually by the relevant business owner; contact below.</p>
   </div>
 
   <h2>Хто ми</h2>
@@ -146,34 +146,7 @@
     Тільки власник того бізнесу, чий Instagram-акаунт підключено (і співробітники, яким
     власник сам надав доступ до акаунту CRM). Дані різних бізнесів на платформі
     технічно ізольовані одне від одного — жоден інший клієнт Wardrobe CRM не бачить чужу
-    переписку. Ми не продаємо дані третім сторонам. Єдиний виняток для реклами —
-    інтеграція з AdsAI, описана нижче, і лише якщо власник бізнесу сам її підключив.
-  </p>
-
-  <h2>Інтеграція з AdsAI (для реклами)</h2>
-  <p>
-    AdsAI — наш окремий продукт для керування рекламою. Якщо власник бізнесу сам підключає
-    його в Налаштуваннях → Інтеграції, CRM починає віддавати AdsAI хешовані (SHA-256, без
-    імені чи інших даних) номери телефонів клієнтів, яким уже фактично доставлено
-    замовлення — не всіх контактів підряд і не в сирому вигляді. AdsAI використовує ці хеші,
-    щоб завантажити список клієнтів бізнесу в рекламний кабінет (напр. Meta Ads) для
-    сегмента Custom/Lookalike Audiences — знайти нових клієнтів, схожих на вже наявних, або
-    не показувати рекламу тим, хто вже купив. За замовчуванням ця інтеграція вимкнена й
-    стосується лише тих бізнесів, які самі явно її підключили; даних інших бізнесів це не
-    торкається.
-  </p>
-
-  <h2>Реклама самого Wardrobe CRM (Meta Pixel / TikTok Pixel)</h2>
-  <p>
-    Окремо від AdsAI (вище — це про рекламу НАШИХ клієнтів їхнім покупцям) — цей сайт
-    (wardrobecrm.vercel.app) сам використовує Meta Pixel і TikTok Pixel, щоб оцінювати
-    ефективність власної реклами Wardrobe CRM серед відвідувачів сайту. Це означає: коли
-    людина реєструється, ми передаємо в Meta/TikTok факт реєстрації (і пізніше — чи додала
-    вона перший товар/замовлення, чи оформила платну підписку) разом із технічними
-    ідентифікаторами кліку/браузера (cookie, IP-адреса, User-Agent) — без email, телефону чи
-    імені. Це і клієнтський скрипт у браузері, і серверна відправка (Conversions API/Events
-    API) для надійності. Дані використовуються лише для оцінки й оптимізації нашої реклами —
-    не для продажу третім сторонам і не для профілювання поза цією метою.
+    переписку. Ми не продаємо дані третім сторонам.
   </p>
 
   <h2>Зберігання та видалення даних</h2>
@@ -195,7 +168,7 @@
     Крім Instagram, та сама логіка «власник сам підключає свій акаунт, дані ізольовані по
     бізнесу» стосується й інших інтеграцій CRM — Telegram-бота, Prom, OLX, віджета на
     сайті партнера. Ця політика описує їх усі однаково: жодна інтеграція не передає дані
-    поза той бізнес, який її підключив, крім AI-провайдерів і AdsAI, описаних вище — і
+    поза той бізнес, який її підключив, крім AI-провайдерів, описаних вище — і
     лише коли власник сам це увімкнув.
   </p>
 

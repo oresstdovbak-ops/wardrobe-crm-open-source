@@ -29,20 +29,6 @@ export const clearSession = () => {
   localStorage.removeItem(MEMBER_KEY);
 };
 
-// Мідлвар підписки (lib/auth.js на бекенді) віддає 402 на БУДЬ-якому захищеному запиті, коли
-// тріал скінчився і оплати нема — а не лише на одному конкретному ендпоінті. api() живе поза
-// React-деревом, тож повідомляє про це через простий слухач, який Dashboard підписує при
-// монтуванні (нижче) — так весь застосунок реагує одразу, а не лише той виклик, що впіймав 402.
-// Підписка, а не змінна, яку перезаписують з ефекту: слухач знімається рівно той, що
-// ставився (StrictMode монтує Dashboard двічі — "= null" у cleanup першого монтування
-// могло зняти слухача другого).
-const subscriptionRequiredListeners = new Set();
-
-export const onSubscriptionRequired = (listener) => {
-  subscriptionRequiredListeners.add(listener);
-  return () => subscriptionRequiredListeners.delete(listener);
-};
-
 // Локально (electron/main.cjs) Vite проксіює /api на localhost:4000 — той самий origin, тож
 // відносний шлях достатній. На статичному деплої (Vercel) фронтенд і бекенд (Render) — РІЗНІ
 // домени, проксі нема, і без явного префіксу fetch("/api/...") бив би в сам Vercel і падав
@@ -80,7 +66,6 @@ export async function api(path, options = {}) {
   }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    if (res.status === 402) subscriptionRequiredListeners.forEach((listener) => listener(body));
     const err = new Error(body.error || translate(currentLang(), "Помилка запиту {{path}}: {{status}}", { path, status: res.status }));
     err.status = res.status;
     throw err;

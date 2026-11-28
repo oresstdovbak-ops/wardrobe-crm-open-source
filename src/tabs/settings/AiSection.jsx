@@ -28,7 +28,7 @@ export function AiSection({
         {!isMember && showAiProviderInfo && (
           <p className="panel-note" style={{ marginBottom: 12, lineHeight: 1.5 }}>
             {t(
-              "Стосується лише автоматичної перевірки переписок з дроперами (чи тег відповідає стану чату). Jarvis — платна модель Claude, надійніша. DUM-E — безкоштовна, працює на Grok/Mistral, відточена спеціально під CRM, але слабша за платну (для тесту)."
+              "Цей вибір застосовується до автоматичної перевірки тегів у чатах із дроперами. Jarvis використовує Claude, DUM-E — Groq або Mistral."
             )}
           </p>
         )}
@@ -49,7 +49,7 @@ export function AiSection({
               onClick={() => saveAiProvider("groq")}
             >
               <span>DUM-E</span>
-              <span style={{ fontSize: 10.5, color: "var(--text-faint)", fontWeight: 400 }}>{t("безкоштовна, за замовчуванням")}</span>
+              <span style={{ fontSize: 10.5, color: "var(--text-faint)", fontWeight: 400 }}>{t("за замовчуванням")}</span>
             </div>
             <div
               className={`nav-item ${aiProvider === "claude" ? "active" : ""}`}
@@ -65,15 +65,15 @@ export function AiSection({
               onClick={() => saveAiProvider("claude")}
             >
               <span>Jarvis</span>
-              <span style={{ fontSize: 10.5, color: "var(--text-faint)", fontWeight: 400 }}>{t("платна опція, надійніша")}</span>
+              <span style={{ fontSize: 10.5, color: "var(--text-faint)", fontWeight: 400 }}>{t("потребує ключа Anthropic")}</span>
             </div>
           </div>
         )}
 
         <p className="panel-note" style={{ marginBottom: 12, lineHeight: 1.5 }}>
           {connectedTypes.has("anthropic")
-            ? t("Jarvis працює на твоєму власному ключі Anthropic — кредити й рахунок за токени йдуть напряму на твій акаунт console.anthropic.com, окремо від інших бізнесів у CRM.")
-            : t("Jarvis (Claude) потребує власного ключа Anthropic — без нього всі AI-функції (Jarvis, AI-перевірка чатів, автовідповіді, нагадування лідам) автоматично й безкоштовно працюють на DUM-E (Groq/Mistral), нічого не списуючи ні з чийого балансу.")}
+            ? t("Jarvis використовує твій ключ Anthropic.")
+            : t("Підключи ключ Anthropic для Claude. За відсутності ключа ШІ-функції використовують DUM-E (Groq або Mistral).")}
         </p>
         <div style={{ display: "flex", gap: 8 }}>
           <div
@@ -93,11 +93,6 @@ export function AiSection({
             <span style={{ fontSize: 10.5, color: "var(--text-faint)", fontWeight: 400 }}>{t("Інтеграції → Claude (Jarvis)")}</span>
           </div>
         </div>
-        <p className="panel-note" style={{ marginTop: 12, lineHeight: 1.5, fontSize: 11 }}>
-          {t(
-            "Орієнтовно (точна сума залежить від довжини переписок і кількості дій): одна автоматична перевірка чату (тег, дублікат, дані отримувача) — соті частки долара; одне звернення до Jarvis із діями (написати клієнту, оформити ТТН тощо) — кілька центів. Ключ береться на console.anthropic.com → Settings → API Keys, поповнення балансу — там само → Billing."
-          )}
-        </p>
       </div>
 
       {!isMember && (
